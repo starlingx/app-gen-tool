@@ -1,0 +1,65 @@
+---
+- project:
+    vars:
+      ensure_tox_version: '<4'
+    check:
+      jobs:
+        - app-gen-tool-tox-py39
+        - app-gen-tool-tox-flake8
+        - app-gen-tool-tox-pylint
+        - app-gen-tool-tox-bandit
+    gate:
+      jobs:
+        - app-gen-tool-tox-py39
+        - app-gen-tool-tox-flake8
+        - app-gen-tool-tox-pylint
+        - app-gen-tool-tox-bandit
+
+- job:
+    name: app-gen-tool-tox-py39
+    parent: tox-py39
+    description: |
+      Run py39 test for app-gen-tool
+    nodeset: debian-bullseye
+    files:
+      - ./*
+    vars:
+      tox_envlist: py39
+      python_version: 3.9
+      tox_extra_args: -c tox.ini
+
+- job:
+    name: app-gen-tool-tox-flake8
+    parent: tox
+    description: |
+      Run flake8 test for app-gen-tool
+    nodeset: debian-bullseye
+    files:
+      - ./*
+    vars:
+      tox_envlist: flake8
+      tox_extra_args: -c tox.ini
+
+- job:
+    name: app-gen-tool-tox-pylint
+    parent: tox
+    description: |
+      Run pylint test for app-gen-tool
+    nodeset: debian-bullseye
+    files:
+      - ./*
+    vars:
+      tox_envlist: pylint
+      tox_extra_args: -c tox.ini
+
+- job:
+    name: app-gen-tool-tox-bandit
+    parent: tox
+    description: |
+      Run bandit test for app-gen-tool
+    nodeset: debian-bullseye
+    files:
+      - ./*
+    vars:
+      tox_envlist: bandit
+      tox_extra_args: -c tox.ini
