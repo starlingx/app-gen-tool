@@ -1,0 +1,40 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Generator",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/app_gen_tool/cmd/generator.py",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
+                "--output=${workspaceFolder}/example/output",
+                "--type=fluxcd",
+                "--overwrite"
+            ]
+        },
+        {
+            // First pip install this repo
+            // starlingx-app-generator --input=./TEST/app-test-adminer-1.yaml.yaml --output=./TEMP/output --overwrite
+            "name": "Python: Installed Generator",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/venv/bin/starlingx-app-generator",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
+                "--output=${workspaceFolder}/example/output",
+                "--type=fluxcd",
+                "--overwrite"
+            ]
+        }
+    ]
+}

@@ -1,3 +1,11 @@
 # Virtual Environment
 venv/
 env/
+example/output
+example/adminer
+
+# Package / cache items
+.eggs
+.idea
+__pycache__
+*.egg-info/

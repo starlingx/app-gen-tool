@@ -1,1 +1,2 @@
-PyYAML
+pyyaml==6.0.1
+wheel==0.41.2

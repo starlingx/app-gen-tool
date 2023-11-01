@@ -43,11 +43,12 @@ ways to the Kubernetes cluster(s) that StarlingX manages:
 
   ```TODO Elaborate on the vantages of deploying an app as a StarlingX app```
 
-## Tools requirements
+## Software Requirements
 
 - Helm version 2+
 - Python version 3.8+
-- `pyyaml` version 6.0+
+- Python packages tracked in ./requirements.txt
+- For Testing, Python packages tracked in ./test-requirements.txt
 
 ## Prerequisites
 
@@ -56,43 +57,81 @@ application to be deployed as a StarlingX App it needs to be designed so it can
 run on [Kubernetes](https://kubernetes.io/).
 
 Additionally, it needs to provide a [Helm Chart](https://helm.sh/)
-which will be managed via [Flux](https://fluxcd.io/) by StarlingX itself.
+which will be managed via [FluxCD](https://fluxcd.io/) by StarlingX itself.
+
+## Installation
+
+### Option 1 - Install in same folder
+
+```shell
+git clone https://opendev.org/starlingx/app-gen-tool.git
+cd ./app-gen-tool/
+python -m venv venv
+source ./venv/bin/activate
+pip install -e .
+```
+
+### Option 2 - Install From Url
+
+```shell
+python -m venv venv
+source ./venv/bin/activate
+pip install git+https://opendev.org/starlingx/app-gen-tool.git
+```
 
 ## Generate the StarlingX Application package
 
-Clone the app-generator repository.
-```shell
-git clone https://opendev.org/starlingx/tools.git
-cd tools/app-gen-tool/
-```
-
-This is what you'll find in the `app-gen-tool` folder of the repository:
+This is what you'll find in the `app-gen-tool` repository:
 
 ```shell
-.
-├── app-gen.py
-├── app_manifest.yaml
-├── bin
-│   └── fetch_chart_info.sh
+├── LICENSE
 ├── README.md
-├── template
-│   ├── armada-chartgroup.template
-│   ├── armada-chart.template
-│   └── armada-manifest.template
-├── templates_flux
-│   ├── base
-│   │   ├── helmrepository.template
-│   │   ├── kustomization.template
-│   │   └── namespace.template
-│   ├── fluxcd-manifest
-│   │   ├── helmrelease.template
+├── app_gen_tool
+│   ├── __init__.py
+│   ├── __pycache__
+│   │   ├── __init__.cpython-39.pyc
+│   │   ├── application.cpython-39.pyc
+│   │   ├── common.cpython-39.pyc
+│   │   ├── constants.cpython-39.pyc
+│   │   └── generator.cpython-39.pyc
+│   ├── application.py
+│   ├── cmd
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-39.pyc
+│   │   │   └── generator.cpython-39.pyc
+│   │   └── generator.py
+│   ├── common.py
+│   ├── constants.py
+│   ├── generator.py
+│   ├── template_armada
+│   │   ├── armada-chart.template
+│   │   ├── armada-chartgroup.template
+│   │   └── armada-manifest.template
+│   ├── templates_flux
+│   │   ├── base
+│   │   │   ├── helmrepository.template
+│   │   │   ├── kustomization.template
+│   │   │   └── namespace.template
+│   │   ├── fluxcd-manifest
+│   │   │   ├── helmrelease.template
+│   │   │   └── kustomization.template
 │   │   └── kustomization.template
-│   └── kustomization.template
-└── templates_plugins
-    ├── common.template
-    ├── helm.template
-    ├── kustomize.template
-    └── lifecycle.template
+│   └── templates_plugins
+│       ├── common.template
+│       ├── helm.template
+│       ├── kustomize.template
+│       └── lifecycle.template
+├── app_manifest.yaml
+├── example
+│   ├── adminer-0.2.1.tgz
+│   ├── app-test-adminer-1.yaml
+├── requirements.txt
+├── scripts
+│   └── fetch_chart_info.sh
+├── setup.py
+├── test-requirements.txt
+├── tox.ini
 
 ```
 
@@ -140,7 +179,7 @@ Note that the minimum required fields that will need to be filled in order
 for the StarlingX App Generator to work properly will depend on the intended
 type of packaging.
 
->_NOTE_: The two other sections bellow ([Metadata file configuration](#metadata-file-configuration) 
+>_NOTE_: The two other sections bellow ([Metadata file configuration](#metadata-file-configuration)
 and [App Setup Configuration](#app-setup-configuration)) will only be necessary
 if you intend to package your application utilizing FluxCD.
 ### Metadata File Configuration
@@ -175,17 +214,33 @@ more advanced use cases you may want to refer to [the documentation](https://set
 
 ## Run the StarlingX App Generator
 
+One must install via pip install method described in the Installation section.
+
+To get command line options:
+
 ```shell
-python3 app-gen.py -i app_manifest.yaml -t <armada/flux/both>
+starlingx-app-generator -h
+```
+
+Recommend reviewing the '-h' output for a full list of options.
+
+Here is an example.
+
+```shell
+starlingx-app-generator -i app_manifest.yaml -t [armada/fluxcd/both] -o ./output
 ```
 
 With the command above, the StarlingX App Generator will create a set of files
-and package everything in the chosed StarlingX format.
+and package everything in the chosen StarlingX format, and then finally place
+the file in an output folder.
+
+## Supported Packaging Methods
 
 The following sections explain in high-level the most important parts of the
 package.
 
 ### Flux Packaging
+
 #### FluxCD Manifest
 
 The generator will first create the FluxCD Manifest following the structure below:
@@ -302,7 +357,7 @@ In order to allow such customization, the generator provides additional
 functions to modify specific files in the package.
 
 ```shell
-python3 app-gen.py -i app_manifest.yaml -t <armada/flux/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
+starlingx-app-generator -i app_manifest.yaml -t <armada/flux/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
 ```
 
 Where:
@@ -366,3 +421,5 @@ have been created as they should. Particularly, the `setup.cfg` may need careful
 attention if the modifications on the plugin file should be reflected in it.
 
 ### Armada Manifest
+
+#TODO

@@ -1,44 +1,26 @@
-import yaml
 import os
-import sys, getopt, getpass
-import subprocess
+
 import hashlib
-import tarfile
 import re
 import shutil
+import subprocess
+import sys
+import tarfile
+import yaml
+
 from urllib import request
 
-## Variables for armada packaging
-ARMADA_CHART_TEMPLATE = 'template_armada/armada-chart.template'
-ARMADA_CHARTGROUP_TEMPLATE = 'template_armada/armada-chartgroup.template'
-ARMADA_MANIFEST_TEMPLATE = 'template_armada/armada-manifest.template'
-BIN_FETCH_CHART_INFO = 'bin/fetch_chart_info.sh'
+from app_gen_tool import constants
+from app_gen_tool.common import to_camel_case
 
-## Variables for FluxCD packaging
-FLUX_KUSTOMIZATION_TEMPLATE = 'templates_flux/kustomization.template'
-FLUX_BASE_TEMPLATES = 'templates_flux/base/'
-FLUX_MANIFEST_TEMPLATE = 'templates_flux/fluxcd-manifest'
-FLUX_COMMON_TEMPLATE = 'templates_plugins/common.template'
-FLUX_HELM_TEMPLATE = 'templates_plugins/helm.template'
-FLUX_KUSTOMIZE_TEMPLATE = 'templates_plugins/kustomize.template'
-FLUX_LIFECYCLE_TEMPLATE = 'templates_plugins/lifecycle.template'
+class Application():
 
-
-TEMP_USER_DIR = '/tmp/' + getpass.getuser() + '/'
-# Temp app work dir to hold git repo and upstream tarball
-# TEMP_APP_DIR = TEMP_USER_DIR/appName
-TEMP_APP_DIR = ''
-APP_GEN_PY_PATH = os.path.split(os.path.realpath(__file__))[0]
-
-def to_camel_case(s):
-    return s[0].lower() + s.title().replace('_','')[1:] if s else s
-
-class Application:
-
-    def __init__(self, app_data):
+    def __init__(self, app_data: dict, app_type: str):
         # Initialize application config
         self._app = {}
+        self._app_type = app_type
         self._app = app_data['appManifestFile-config']
+        self._temp_app_dir = constants.TEMP_USER_DIR + self.get_app_name() + '/'
 
         self.APP_NAME = self._app['appName']
         self.APP_NAME_WITH_UNDERSCORE = self._app['appName'].replace('-', '_')
@@ -58,14 +40,16 @@ class Application:
         self._chart = app_data['appManifestFile-config']['chart']
         for i in range(len(self._chart)):
             self._chart[i]['namespace'] = self._app['namespace']
-            self._chart[i]['releasePrefix'] = self._app['manifest']['releasePrefix']
             self._listcharts['chart_names'].append(self._chart[i]['name'])
+            if self._app_type == "armada":
+                self._chart[i]['releasePrefix'] = self._app['manifest']['releasePrefix']
 
         # Initialize Armada manifest
-        self._manifest = app_data['appManifestFile-config']['manifest']
-        self._manifest['chart_groups'] = []
-        for i in range(len(self._chartgroup)):
-            self._manifest['chart_groups'].append(self._chartgroup[i]['name'])
+        if self._app_type == "armada":
+            self._manifest = app_data['appManifestFile-config']['manifest']
+            self._manifest['chart_groups'] = []
+            for i in range(len(self._chartgroup)):
+                self._manifest['chart_groups'].append(self._chartgroup[i]['name'])
 
         # Initialize setup data
         self.plugin_setup = app_data['setupFile-config']
@@ -242,7 +226,7 @@ class Application:
 
     def _fetch_info_from_chart(self, chart_idx):
         a_chart = self._chart[chart_idx]
-        bin_fetch_script = APP_GEN_PY_PATH + '/' + BIN_FETCH_CHART_INFO
+        bin_fetch_script = constants.APP_GEN_PY_PATH + '/' + constants.BIN_FETCH_CHART_INFO
         # waitLabelKey
         # search for the key of label which indicates '.Release.Name'
         # within deployment, statefulset, daemonset yaml file
@@ -285,13 +269,13 @@ class Application:
         if chart['_pathType'] == 'git':
             gitname = ''
             # download git
-            if not os.path.exists(TEMP_APP_DIR):
-                os.makedirs(TEMP_APP_DIR)
+            if not os.path.exists(self._temp_app_dir):
+                os.makedirs(self._temp_app_dir)
             # if the git folder exists, check git name and use that folder
             # otherwise git clone from upstream
-            if not os.path.exists(TEMP_APP_DIR + chart['_gitname']):
+            if not os.path.exists(self._temp_app_dir + chart['_gitname']):
                 saved_pwd = os.getcwd()
-                os.chdir(TEMP_APP_DIR)
+                os.chdir(self._temp_app_dir)
                 cmd = ['git', 'clone', chart['path']]
                 subproc = subprocess.run(cmd, env=os.environ.copy(), \
                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -305,7 +289,7 @@ class Application:
             else:
                 # git pull to ensure folder up-to-date
                 saved_pwd = os.getcwd()
-                os.chdir(TEMP_APP_DIR + chart['_gitname'])
+                os.chdir(self._temp_app_dir + chart['_gitname'])
                 cmd = ['git', 'pull']
                 subproc = subprocess.run(cmd, env=os.environ.copy(), \
                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -316,15 +300,15 @@ class Application:
                     os.chdir(saved_pwd)
                     return False
                 os.chdir(saved_pwd)
-            path = TEMP_APP_DIR + chart['_gitname'] + '/' + chart['subpath']
+            path = self._temp_app_dir + chart['_gitname'] + '/' + chart['subpath']
         elif chart['_pathType'] == 'tarball':
-            if not os.path.exists(TEMP_APP_DIR):
-                os.makedirs(TEMP_APP_DIR)
+            if not os.path.exists(self._temp_app_dir):
+                os.makedirs(self._temp_app_dir)
             try:
                 # check whether it's a url or local tarball
                 if not os.path.exists(chart['path']):
                     # download tarball
-                    tarpath = TEMP_APP_DIR + chart['_tarname'] + '.tgz'
+                    tarpath = self._temp_app_dir + chart['_tarname'] + '.tgz'
                     if not os.path.exists(tarpath):
                         res = request.urlopen(chart['path'])
                         with open(tarpath, 'wb') as f:
@@ -339,12 +323,12 @@ class Application:
                 chart['_tarArcname'] = chart_files[0].split('/')[0]
                 if not os.path.exists(chart['_tarArcname']):
                     for chart_file in chart_files:
-                        chart_tar.extract(chart_file, TEMP_APP_DIR)
+                        chart_tar.extract(chart_file, self._temp_app_dir)
                 chart_tar.close()
             except Exception as e:
                 print('Error: %s' % e)
                 return False
-            path = TEMP_APP_DIR + chart['_tarArcname'] + '/' + chart['subpath']
+            path = self._temp_app_dir + chart['_tarArcname'] + '/' + chart['subpath']
         elif chart['_pathType'] == 'dir':
             path = chart['path']
 
@@ -367,9 +351,9 @@ class Application:
             os.remove(manifest_file)
 
         # update schema path to abspath
-        chart_template = APP_GEN_PY_PATH + '/' + ARMADA_CHART_TEMPLATE
-        chartgroup_template = APP_GEN_PY_PATH + '/' + ARMADA_CHARTGROUP_TEMPLATE
-        manifest_template = APP_GEN_PY_PATH + '/' + ARMADA_MANIFEST_TEMPLATE
+        chart_template = constants.APP_GEN_PY_PATH + '/' + constants.ARMADA_CHART_TEMPLATE
+        chartgroup_template = constants.APP_GEN_PY_PATH + '/' + constants.ARMADA_CHARTGROUP_TEMPLATE
+        manifest_template = constants.APP_GEN_PY_PATH + '/' + constants.ARMADA_MANIFEST_TEMPLATE
 
         # generate chart schema
         try:
@@ -441,14 +425,14 @@ class Application:
         flux_dir = self._app['outputManifestDir']
 
         # update schema path to abspath
-        kustomization_template = APP_GEN_PY_PATH + '/' + FLUX_KUSTOMIZATION_TEMPLATE
+        kustomization_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_KUSTOMIZATION_TEMPLATE
 
-        base_helmrepo_template = APP_GEN_PY_PATH + '/' + FLUX_BASE_TEMPLATES + '/helmrepository.template'
-        base_kustom_template = APP_GEN_PY_PATH + '/' + FLUX_BASE_TEMPLATES + '/kustomization.template'
-        base_namespace_template = APP_GEN_PY_PATH + '/' + FLUX_BASE_TEMPLATES + '/namespace.template'
+        base_helmrepo_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_BASE_TEMPLATES + '/helmrepository.template'
+        base_kustom_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_BASE_TEMPLATES + '/kustomization.template'
+        base_namespace_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_BASE_TEMPLATES + '/namespace.template'
 
-        manifest_helmrelease_template = APP_GEN_PY_PATH + '/' + FLUX_MANIFEST_TEMPLATE + '/helmrelease.template'
-        manifest_kustomization_template = APP_GEN_PY_PATH + '/' + FLUX_MANIFEST_TEMPLATE + '/kustomization.template'
+        manifest_helmrelease_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_MANIFEST_TEMPLATE + '/helmrelease.template'
+        manifest_kustomization_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_MANIFEST_TEMPLATE + '/kustomization.template'
 
         manifest = self._app
         chartgroup = self._listcharts
@@ -575,10 +559,10 @@ class Application:
 
         plugin_dir =  self._app['outputPluginDir']
 
-        common_template = APP_GEN_PY_PATH + '/' + FLUX_COMMON_TEMPLATE
-        helm_template = APP_GEN_PY_PATH + '/' + FLUX_HELM_TEMPLATE
-        kustomize_template = APP_GEN_PY_PATH + '/' + FLUX_KUSTOMIZE_TEMPLATE
-        lifecycle_template = APP_GEN_PY_PATH + '/' + FLUX_LIFECYCLE_TEMPLATE
+        common_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_COMMON_TEMPLATE
+        helm_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_HELM_TEMPLATE
+        kustomize_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_KUSTOMIZE_TEMPLATE
+        lifecycle_template = constants.APP_GEN_PY_PATH + '/' + constants.FLUX_LIFECYCLE_TEMPLATE
 
         appname = 'k8sapp_' + self.APP_NAME_WITH_UNDERSCORE
         namespace = self._app['namespace']
@@ -1010,8 +994,7 @@ class Application:
 
             # 6 - Package helm-charts
             for chart in self._chart:
-                ret = self._gen_helm_chart_tarball(
-                                        chart, self._app['outputFluxChartDir'])
+                ret = self._gen_helm_chart_tarball(chart, self._app['outputFluxChartDir'])
                 if ret:
                     print('Helm chart %s tarball generated!' % chart['name'])
                     print('')
@@ -1032,7 +1015,7 @@ class Application:
             ret = self._gen_checksum_and_app_tarball(self._app['outputFluxCDDir'])
             if ret:
                 print('Checksum generated!')
-                print('FluxCD App tarball generated at %s/%s' % (self._app['outputDir'], ret))
+                print('FluxCD App tarball generated at %s/%s' % (self._app['outputFluxCDDir'], ret))
                 print('')
             else:
                 print('Checksum and App tarball generation failed!')
@@ -1045,186 +1028,3 @@ class Application:
         print(self._manifest)
         print(self._chartgroup)
         print(self._chart)
-
-
-def parse_yaml(yaml_in):
-    yaml_data=''
-    try:
-        with open(yaml_in) as f:
-            yaml_data = yaml.safe_load(f)
-    except FileNotFoundError:
-        print('Error: %s no found' % yaml_in )
-    except Exception as e:
-        print('Error: Invalid yaml file')
-    return yaml_data
-
-
-def check_manifest(manifest_data):
-    # TODO: check more mandatory key/values in manifest yaml
-
-    # check app values
-    if 'appName' not in manifest_data['appManifestFile-config']:
-        print('Error: \'appName\' is missing.')
-        return False
-
-    if 'namespace' not in manifest_data['appManifestFile-config']:
-        print('Error: \'namespace\' is missing.')
-        return False
-
-    if 'appVersion' not in manifest_data['appManifestFile-config']:
-        print('Error: \'appVersion\' is missing.')
-        return False
-
-    # # check manifest values
-    # if 'manifest' not in manifest_data['appManifestFile-config']:
-    #     print('Error: \'manifest\'is missing.')
-    #     return False
-
-    # if 'releasePrefix' not in manifest_data['manifest']:
-    #     print('Error: Manifest attribute \'releasePrefix\' is missing.')
-    #     return False
-
-    # check chartGroup values
-    if 'chartGroup' not in manifest_data['appManifestFile-config']:
-        print('Error: \'chartGroup\' is missing.')
-        return False
-
-    # check chart values
-    if 'chart' not in manifest_data['appManifestFile-config']:
-        print('Error: \'chart\' is missing.')
-        return False
-
-    for chart in manifest_data['appManifestFile-config']['chart']:
-        # check chart name
-        if 'name' not in chart:
-            print('Error: Chart attribute \'name\' is missing.')
-            return False
-
-        # check chart version
-        if 'version' not in chart:
-            print('Error: Chart attribute \'version\' is missing.')
-            return False
-
-        # check chart path, supporting: dir, git, tarball
-        if 'path' not in chart:
-            print('Error: Chart attribute \'path\' is missing in chart %s.' % chart['name'])
-            return False
-        else:
-            # TODO: To support branches/tags in git repo
-            if chart['path'].endswith('.git'):
-                if 'subpath' not in chart:
-                    print('Error: Chart attribute \'subpath\' is missing in chart %s.' % chart['name'])
-                    return False
-                chart['_pathType'] = 'git'
-                gitname = re.search('[^/]+(?=\.git$)',chart['path']).group()
-                if gitname:
-                    chart['_gitname'] = gitname
-                else:
-                    print('Error: Invalid \'path\' in chart %s.' % chart['name'])
-                    print('       only \'local dir\', \'.git\', \'.tar.gz\', \'.tgz\' are supported')
-                    return False
-            elif chart['path'].endswith('.tar.gz') or chart['path'].endswith('.tgz'):
-                if 'subpath' not in chart:
-                    print('Error: Chart attribute \'subpath\' is missing in chart %s.' % chart['name'])
-                    return False
-                chart['_pathType'] = 'tarball'
-                tarname = re.search('[^/]+(?=\.tgz)|[^/]+(?=\.tar\.gz)',chart['path']).group()
-                if tarname:
-                    chart['_tarname'] = tarname
-                else:
-                    print('Error: Invalid \'path\' in chart %s.' % chart['name'])
-                    print('       only \'local dir\', \'.git\', \'.tar.gz\', \'.tgz\' are supported')
-                    return False
-            else:
-                if not os.path.isdir(chart['path']):
-                    print('Error: Invalid \'path\' in chart %s.' % chart['name'])
-                    print('       only \'local dir\', \'.git\', \'.tar.gz\', \'.tgz\' are supported')
-                    return False
-                chart['_pathType'] = 'dir'
-
-    return True
-
-
-def generate_app(file_in, out_folder, package_type, overwrite, no_package, package_only):
-    global TEMP_APP_DIR
-    app_data = parse_yaml(file_in)
-    if not app_data:
-        print('Parse yaml error')
-        return
-    if not check_manifest(app_data):
-        print('Application manifest is not valid')
-        return
-    app = Application(app_data)
-    TEMP_APP_DIR = TEMP_USER_DIR + app.get_app_name() + '/'
-    app_out = out_folder + '/' + app.get_app_name()
-
-    if not os.path.exists(app_out):
-        os.makedirs(app_out)
-    elif overwrite:
-        shutil.rmtree(app_out)
-    elif package_only:
-        pass
-    else:
-        print('Output folder %s exists, please remove it or use --overwrite.' % app_out)
-        sys.exit()
-
-    if package_type == 'armada' or package_type == 'both':
-        app.gen_armada_app(app_out, no_package, package_only)
-
-    if package_type == 'flux' or package_type == 'both':
-        app.gen_flux_app(app_out, no_package, package_only)
-
-
-def main(argv):
-    input_file = ''
-    output_folder = '.'
-    package_type = ''
-    overwrite = False
-    package_only = False
-    no_package = False
-    try:
-        options, args = getopt.getopt(argv, 'hi:o:t:', \
-                ['help', 'input=', 'output=', 'type=', 'overwrite', 'no-package', 'package-only'])
-    except getopt.GetoptError:
-        print('Error: Invalid argument')
-        sys.exit(1)
-    for option, value in options:
-        if option in ('-h', '--help'):
-            print('StarlingX User Application Generator')
-            print('')
-            print('Usage:')
-            print('    python app-gen.py [Option]')
-            print('')
-            print('Options:')
-            print('    -i, --input yaml_file    generate app from yaml_file')
-            print('    -o, --output folder      generate app to output folder')
-            print('    -t, --type package       select Armada,Flux or Both packaging')
-            print('        --overwrite          overwrite the output dir')
-            print('        --no-package         does not create app tarball')
-            print('        --package-only       only creates tarball from dir')
-            print('    -h, --help               this help')
-        if option in ('--overwrite'):
-            overwrite = True
-        if option in ('-i', '--input'):
-            input_file = value
-        if option in ('-o', '--output'):
-            output_folder = value
-        if option in ('-t', '--type'):
-            package_type = value.lower()
-        if option in ('--no-package'):
-            no_package = True
-        if option in ('--package-only'):
-            package_only = True
-
-    if not package_type:
-        print('Error: Select type of packaging (armada/flux/both)')
-        sys.exit(1)
-    if not os.path.isfile(os.path.abspath(input_file)):
-        print('Error: input file not found')
-        sys.exit(1)
-    if input_file:
-        generate_app(os.path.abspath(input_file), os.path.abspath(output_folder), package_type, overwrite, no_package, package_only)
-
-
-if __name__ == '__main__':
-    main(sys.argv[1:])
