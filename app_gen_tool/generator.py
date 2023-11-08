@@ -103,38 +103,64 @@ def check_manifest(manifest_data):
                     return False
                 chart['_pathType'] = 'dir'
 
+    return True  
+
+def print_help():
+    print('StarlingX User Application Generator')
+    print('')
+    print('Usage:')
+    print('    python app-gen.py [Option]')
+    print('')
+    print('Options:')
+    print('    -i, --input yaml_file    generate app from yaml_file')
+    print('    -o, --output folder      generate app to output folder')
+    print('    -t, --type package       select Armada, Fluxcd or Both '
+          'packaging')
+    print('        --overwrite          overwrite the output dir')
+    print('        --no-package         does not create app tarball')
+    print('        --package-only       only creates tarball from dir')
+    print('    -h, --help               help for StarlingX User Application '
+          'Generator')
+
+
+def check_input_file(app_data) -> bool:
+    """ Checks if input file passed by user is valid"""
+    if not app_data:
+        print('Parse yaml error')
+        return False
+    if not check_manifest(app_data):
+        print('Application manifest is not valid')
+        return False
     return True
 
 
-def generate_app(file_in, out_folder, package_type, overwrite, no_package, package_only):
+def check_app_directory(app_out, overwrite, package_only) -> bool:
+    """ Checks if the user gave enough information to modify or create
+    app folder directory."""
 
-    app_data = parse_yaml(file_in)
-    if not app_data:
-        print('Parse yaml error')
-        return
-    if not check_manifest(app_data):
-        print('Application manifest is not valid')
-        return
+    if os.path.exists(app_out) and not overwrite and not package_only:
+        print(f'Output folder {app_out} exists, please remove it, use '
+              f'--overwrite, or use --package-only.')
+        return False
+    if not os.path.exists(app_out) and package_only:
+        print(f'Output folder {app_out} does not exist, cannot package it.')
+        return False
+    return True
 
-    app = Application(app_data, package_type)
 
-    app_out = out_folder + '/' + app.get_app_name()
-
+def create_app_directories(app_out, overwrite):
+    """Creates or/and removes the app generated directories"""
+    if os.path.exists(app_out) and overwrite:
+        shutil.rmtree(app_out)
     if not os.path.exists(app_out):
         os.makedirs(app_out)
-    elif overwrite:
-        shutil.rmtree(app_out)
-    elif package_only:
-        pass
-    else:
-        print('Output folder %s exists, please remove it or use --overwrite.' % app_out)
-        sys.exit()
 
+
+def generate_app(app, package_type, no_package, package_only):
     if package_type == 'armada' or package_type == 'both':
-        app.gen_armada_app(app_out, no_package, package_only)
-
+        app.gen_armada_app(app.output_folder, no_package, package_only)
     if package_type == 'fluxcd' or package_type == 'both':
-        app.gen_flux_app(app_out, no_package, package_only)
+        app.gen_flux_app(app.output_folder, no_package, package_only)
 
 
 def main(argv):
@@ -152,19 +178,7 @@ def main(argv):
         sys.exit(1)
     for option, value in options:
         if option in ('-h', '--help'):
-            print('StarlingX User Application Generator')
-            print('')
-            print('Usage:')
-            print('    python app-gen.py [Option]')
-            print('')
-            print('Options:')
-            print('    -i, --input yaml_file    generate app from yaml_file')
-            print('    -o, --output folder      generate app to output folder')
-            print('    -t, --type package       select Armada,Flux or Both packaging')
-            print('        --overwrite          overwrite the output dir')
-            print('        --no-package         does not create app tarball')
-            print('        --package-only       only creates tarball from dir')
-            print('    -h, --help               this help')
+            print_help()
         if option in ('--overwrite'):
             overwrite = True
         if option in ('-i', '--input', '--input='):
@@ -177,7 +191,11 @@ def main(argv):
             no_package = True
         if option in ('--package-only'):
             package_only = True
-
+    
+    if overwrite and package_only:
+        print('Error: Selecting both overwrite and package-only is not allowed'
+              '. Please consult our README if further clarification is needed')
+        sys.exit(1)
     if not package_type:
         print('Error: Select type of packaging (armada/fluxcd/both)')
         sys.exit(1)
@@ -185,4 +203,15 @@ def main(argv):
         print('Error: input file not found')
         sys.exit(1)
     if input_file:
-        generate_app(os.path.abspath(input_file), os.path.abspath(output_folder), package_type, overwrite, no_package, package_only)
+        app_data = parse_yaml(input_file)
+        if not check_input_file(app_data):
+            sys.exit(1)
+
+        app = Application(app_data, package_type)
+        app.output_folder = os.path.abspath(output_folder) + '/' + \
+                            app.get_app_name()
+
+        if not check_app_directory(app.output_folder, overwrite, package_only):
+            sys.exit(1)
+        create_app_directories(app.output_folder, overwrite)
+        generate_app(app, package_type, no_package, package_only)
