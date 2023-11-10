@@ -7,13 +7,13 @@
         - app-gen-tool-tox-py39
         - app-gen-tool-tox-flake8
         - app-gen-tool-tox-pylint
-        - app-gen-tool-tox-bandit
+        - app-gen-tool-tox-coverage
     gate:
       jobs:
         - app-gen-tool-tox-py39
         - app-gen-tool-tox-flake8
         - app-gen-tool-tox-pylint
-        - app-gen-tool-tox-bandit
+        - app-gen-tool-tox-coverage
 
 - job:
     name: app-gen-tool-tox-py39
@@ -25,6 +25,20 @@
       - ./*
     vars:
       tox_envlist: py39
+      python_version: 3.9
+      tox_extra_args: -c tox.ini
+
+- job:
+    name: app-gen-tool-tox-coverage
+    parent: tox-py39
+    description: |
+      Run coverage test for app-gen-tool
+    nodeset: debian-bullseye
+    pre-run: playbooks/app-gen-tool-tox-coverage/pre.yaml
+    files:
+      - ./*
+    vars:
+      tox_envlist: coverage
       python_version: 3.9
       tox_extra_args: -c tox.ini
 

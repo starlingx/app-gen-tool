@@ -14,7 +14,7 @@ Below you will find the steps to deploy an application as a **StarlingX App**.
     - [Metadata File Configuration](#metadata-file-configuration)
     - [App Setup configuration](#app-setup-configuration)
   - [Run the StarlingX App Generator](#run-the-starlingx-app-generator)
-    - [Flux Packaging](#flux-packaging)
+    - [FluxCD Packaging](#fluxcd-packaging)
       - [FluxCD Manifest](#fluxcd-manifest)
       - [Plugins](#plugins)
       - [Metadata](#metadata)
@@ -24,7 +24,7 @@ Below you will find the steps to deploy an application as a **StarlingX App**.
       - [Metadata](#metadata-1)
       - [Tarballs](#tarballs-1)
   - [Customizing the application](#customizing-the-application)
-    - [Flux Manifest](#flux-manifest)
+    - [FluxCD Manifest](#fluxcd-manifest)
       - [FluxCD](#fluxcd)
       - [Plugins](#plugins-1)
       - [Other files](#other-files)
@@ -357,13 +357,13 @@ In order to allow such customization, the generator provides additional
 functions to modify specific files in the package.
 
 ```shell
-starlingx-app-generator -i app_manifest.yaml -t <armada/flux/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
+starlingx-app-generator -i app_manifest.yaml -t <armada/fluxcd/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
 ```
 
 Where:
 
 - `-i/--input`: path to the `app_manifest.yaml` configuration file.
-- `-t/--type`: type of packaging, needs to choose between armada, flux or both.
+- `-t/--type`: type of packaging, needs to choose between armada, fluxcd or both.
 - `-o/--output`: output folder. Defaults to a new folder with the app name in
   the current directory.
 - `--overwrite`: deletes existing output folder before starting.
