@@ -15,4 +15,3 @@ class TestCameCase:
         output_string = to_camel_case(input_string)
 
         assert output_string == input_string.lower()
-

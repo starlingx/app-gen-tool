@@ -2,8 +2,9 @@ import os
 import shutil
 import tarfile
 
-from app_gen_tool.application import Application
-from app_gen_tool.generator import parse_yaml, create_app_directories, generate_app, check_input_file
+from app_gen_tool.fluxcd import FluxCD
+from app_gen_tool.generator import parse_yaml, create_app_directories, check_input_file
+
 
 def _extract(tar_url, extract_path='.'):
     tar = tarfile.open(tar_url, 'r')
@@ -11,6 +12,7 @@ def _extract(tar_url, extract_path='.'):
         tar.extract(item, extract_path)
         if item.name.find(".tgz") != -1 or item.name.find(".tar") != -1:
             _extract(item.name, "./" + item.name[:item.name.rfind('/')])
+
 
 class TestCameCase:
 
@@ -42,7 +44,6 @@ class TestCameCase:
 
     def test_generate_fluxcd_app(self):
 
-        package_type = "fluxcd"
         overwrite = True
         package_only = False
         no_package = False
@@ -50,15 +51,15 @@ class TestCameCase:
         if not check_input_file(self.app_data):
             assert False
 
-        app = Application(self.app_data, package_type, self.OUTPUT_FOLDER)
+        app = FluxCD(self.app_data, self.OUTPUT_FOLDER)
 
         create_app_directories(app.output_folder, overwrite)
 
-        generate_app(app, package_type, no_package, package_only)
+        app.generate(package_only, no_package)
 
         output_file = \
-            os.path.join(self.OUTPUT_FOLDER, 'app-adminer', "FluxCD", 'app-adminer-1.0-1.tgz')
+            os.path.join(self.OUTPUT_FOLDER, "FluxCD", 'app-adminer-1.0-1.tgz')
 
         file_exists = os.path.exists(output_file)
 
-        assert file_exists == True
+        assert file_exists
