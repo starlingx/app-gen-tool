@@ -21,11 +21,11 @@
         },
         {
             // First pip install this repo
-            // starlingx-app-generator --input=./TEST/app-test-adminer-1.yaml.yaml --output=./TEMP/output --overwrite
+            // stx-app-generator --input=./example/app-test-adminer-1.yaml --output=./example/output --type=fluxcd --overwrite
             "name": "Python: Installed Generator",
             "type": "python",
             "request": "launch",
-            "program": "${workspaceFolder}/venv/bin/starlingx-app-generator",
+            "program": "${workspaceFolder}/venv/bin/stx-app-generator",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "justMyCode": true,

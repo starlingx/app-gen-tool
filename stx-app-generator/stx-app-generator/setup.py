@@ -6,7 +6,7 @@ import sysconfig
 from glob import glob
 from setuptools import setup, find_packages
 
-PACKAGE_NAME = 'starlingx-app-generator'
+PACKAGE_NAME = 'stx-app-generator'
 PACKAGE_DIRECTORY = 'app_gen_tool'
 SITE_PACKAGES_DIR = sysconfig.get_paths()["purelib"]
 
@@ -36,12 +36,14 @@ setup(
             f'{PACKAGE_NAME} = {PACKAGE_DIRECTORY}.cmd.generator:main',
         ],
     },
+    setup_requires=['pbr>=0.5'],
+    pbr=True,
     packages=find_packages(),
     include_package_data=True,
     data_files=[
         (
-            f'{SITE_PACKAGES_DIR}/{PACKAGE_DIRECTORY}/templates_flux',
-            _get_list_of_files(f'{PACKAGE_DIRECTORY}/templates_flux')
+            f'{SITE_PACKAGES_DIR}/{PACKAGE_DIRECTORY}/templates_fluxcd',
+            _get_list_of_files(f'{PACKAGE_DIRECTORY}/templates_fluxcd')
         ),
         (
             f'{SITE_PACKAGES_DIR}/{PACKAGE_DIRECTORY}/templates_plugins',

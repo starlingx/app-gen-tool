@@ -9,9 +9,9 @@ ARMADA_CHARTGROUP_TEMPLATE = os.path.join('templates_armada', 'armada-chartgroup
 ARMADA_MANIFEST_TEMPLATE = os.path.join('templates_armada', 'armada-manifest.template')
 
 # Variables for FluxCD packaging
-FLUXCD_KUSTOMIZATION_TEMPLATE = os.path.join('templates_flux', 'kustomization.template')
-FLUXCD_BASE_TEMPLATES = os.path.join('templates_flux', 'base')
-FLUXCD_MANIFEST_TEMPLATE = os.path.join('templates_flux', 'fluxcd-manifest')
+FLUXCD_KUSTOMIZATION_TEMPLATE = os.path.join('templates_fluxcd', 'kustomization.template')
+FLUXCD_BASE_TEMPLATES = os.path.join('templates_fluxcd', 'base')
+FLUXCD_MANIFEST_TEMPLATE = os.path.join('templates_fluxcd', 'fluxcd-manifest')
 FLUXCD_COMMON_TEMPLATE = os.path.join('templates_plugins', 'common.template')
 FLUXCD_HELM_TEMPLATE = os.path.join('templates_plugins', 'helm.template')
 FLUXCD_KUSTOMIZE_TEMPLATE = os.path.join('templates_plugins', 'kustomize.template')

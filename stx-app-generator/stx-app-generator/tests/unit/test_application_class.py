@@ -14,7 +14,7 @@ def _extract(tar_url, extract_path='.'):
             _extract(item.name, "./" + item.name[:item.name.rfind('/')])
 
 
-class TestCameCase:
+class TestFluxCDAppGen:
 
     def setup_class(cls):
 

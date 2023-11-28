@@ -1,0 +1,3 @@
+usr/bin/stx-app-generator
+usr/lib/python*/site-packages/app_gen_tool/*
+usr/lib/python*/dist-packages/*

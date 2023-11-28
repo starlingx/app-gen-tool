@@ -1,7 +1,9 @@
 # StarlingX Application Generation Tool
 
 The purpose of this tool is to generate a StarlingX App from a workload/app
-in an easy way without the complete StarlingX build environment.
+in an easy way without the complete StarlingX build environment.  The tool is ulimately a python
+package, but is also wrapped as a debian package because this tool is included in StarlingX.  After
+a full install users may use the generator to help develop apps directly on platform.
 
 Below you will find the steps to deploy an application as a **StarlingX App**.
 
@@ -13,7 +15,7 @@ Below you will find the steps to deploy an application as a **StarlingX App**.
     - [App manifest configuration](#app-manifest-configuration)
     - [Metadata File Configuration](#metadata-file-configuration)
     - [App Setup configuration](#app-setup-configuration)
-  - [Run the StarlingX App Generator](#run-the-starlingx-app-generator)
+  - [Run the StarlingX App Generator](#run-the-stx-app-generator)
     - [FluxCD Packaging](#fluxcd-packaging)
       - [FluxCD Manifest](#fluxcd-manifest)
       - [Plugins](#plugins)
@@ -41,13 +43,19 @@ ways to the Kubernetes cluster(s) that StarlingX manages:
 - as a StarlingX Application, which benefits from tight integration with the
   [StarlingX system](https://opendev.org/starlingx/config).
 
-  ```TODO Elaborate on the vantages of deploying an app as a StarlingX app```
+Deploying applications offers a number of benefits in a deployed environment:
+
+1. Applications are managed throughout an upgrade from one version of STX to another.
+2. Appliations are managed throughout an upgrade of Kubernetes.
+3. Deployment of applications is managed automatically in a distributed cloud environment.
+
+  ```TODO Elaborate on additional vantages of deploying an app as a StarlingX app```
 
 ## Software Requirements
 
 - Helm version 2+
 - Python version 3.8+
-- Python packages tracked in ./requirements.txt
+- Python packages tracked in ./stx-app-generator/stx-app-generator/requirements.txt
 - For Testing, Python packages tracked in ./test-requirements.txt
 
 ## Prerequisites
@@ -59,7 +67,10 @@ run on [Kubernetes](https://kubernetes.io/).
 Additionally, it needs to provide a [Helm Chart](https://helm.sh/)
 which will be managed via [FluxCD](https://fluxcd.io/) by StarlingX itself.
 
-## Installation
+## Standalone Installation
+
+If one desires to install the python package in an environment other than StarlingX, the use one of
+the following two options.
 
 ### Option 1 - Install in same folder
 
@@ -68,7 +79,7 @@ git clone https://opendev.org/starlingx/app-gen-tool.git
 cd ./app-gen-tool/
 python -m venv venv
 source ./venv/bin/activate
-pip install -e .
+pip install -e ./stx-app-generator/stx-app-generator
 ```
 
 ### Option 2 - Install From Url
@@ -76,7 +87,7 @@ pip install -e .
 ```shell
 python -m venv venv
 source ./venv/bin/activate
-pip install git+https://opendev.org/starlingx/app-gen-tool.git
+pip install git+https://opendev.org/starlingx/app-gen-tool.git#subdirectory=./stx-app-generator/stx-app-generator
 ```
 
 ## Generate the StarlingX Application package
@@ -84,55 +95,91 @@ pip install git+https://opendev.org/starlingx/app-gen-tool.git
 This is what you'll find in the `app-gen-tool` repository:
 
 ```shell
+.
 ├── LICENSE
 ├── README.md
-├── app_gen_tool
-│   ├── __init__.py
-│   ├── __pycache__
-│   │   ├── __init__.cpython-39.pyc
-│   │   ├── application.cpython-39.pyc
-│   │   ├── common.cpython-39.pyc
-│   │   ├── constants.cpython-39.pyc
-│   │   └── generator.cpython-39.pyc
-│   ├── application.py
-│   ├── cmd
-│   │   ├── __init__.py
-│   │   ├── __pycache__
-│   │   │   ├── __init__.cpython-39.pyc
-│   │   │   └── generator.cpython-39.pyc
-│   │   └── generator.py
-│   ├── common.py
-│   ├── constants.py
-│   ├── generator.py
-│   ├── template_armada
-│   │   ├── armada-chart.template
-│   │   ├── armada-chartgroup.template
-│   │   └── armada-manifest.template
-│   ├── templates_flux
-│   │   ├── base
-│   │   │   ├── helmrepository.template
-│   │   │   ├── kustomization.template
-│   │   │   └── namespace.template
-│   │   ├── fluxcd-manifest
-│   │   │   ├── helmrelease.template
-│   │   │   └── kustomization.template
-│   │   └── kustomization.template
-│   └── templates_plugins
-│       ├── common.template
-│       ├── helm.template
-│       ├── kustomize.template
-│       └── lifecycle.template
 ├── app_manifest.yaml
+├── bandit.yaml
+├── debian_build_layer.cfg
+├── debian_iso_image.inc
+├── debian_pkg_dirs
+├── debian_stable_wheels.inc
 ├── example
-│   ├── adminer-0.2.1.tgz
-│   ├── app-test-adminer-1.yaml
-├── requirements.txt
+│   ├── adminer-0.2.1.tgz
+│   └── app-test-adminer-1.yaml
+├── playbooks
+│   └── app-gen-tool-tox-coverage
+│       └── pre.yaml
 ├── scripts
-│   └── fetch_chart_info.sh
-├── setup.py
+│   └── fetch_chart_info.sh
+├── stx-app-generator
+│   ├── debian
+│   │   ├── deb_folder
+│   │   │   ├── changelog
+│   │   │   ├── control
+│   │   │   ├── copyright
+│   │   │   ├── rules
+│   │   │   ├── source
+│   │   │   │   ├── format
+│   │   │   │   └── options
+│   │   │   ├── stx-app-generator-wheels.install
+│   │   │   ├── stx-app-generator.dirs
+│   │   │   └── stx-app-generator.install
+│   │   └── meta_data.yaml
+│   └── stx-app-generator
+│       ├── app_gen_tool
+│       │   ├── __init__.py
+│       │   ├── application.py
+│       │   ├── armada.py
+│       │   ├── cmd
+│       │   │   ├── __init__.py
+│       │   │   └── generator.py
+│       │   ├── common.py
+│       │   ├── constants.py
+│       │   ├── fluxcd.py
+│       │   ├── generator.py
+│       │   ├── templates_armada
+│       │   │   ├── armada-chart.template
+│       │   │   ├── armada-chartgroup.template
+│       │   │   └── armada-manifest.template
+│       │   ├── templates_flux
+│       │   │   ├── base
+│       │   │   │   ├── helmrepository.template
+│       │   │   │   ├── kustomization.template
+│       │   │   │   └── namespace.template
+│       │   │   ├── fluxcd-manifest
+│       │   │   │   ├── helmrelease.template
+│       │   │   │   └── kustomization.template
+│       │   │   └── kustomization.template
+│       │   └── templates_plugins
+│       │       ├── common.template
+│       │       ├── helm.template
+│       │       ├── kustomize.template
+│       │       └── lifecycle.template
+│       ├── requirements.txt
+│       ├── setup.cfg
+│       ├── setup.py
+│       ├── stx_app_generator.egg-info
+│       │   ├── PKG-INFO
+│       │   ├── SOURCES.txt
+│       │   ├── dependency_links.txt
+│       │   ├── entry_points.txt
+│       │   ├── not-zip-safe
+│       │   ├── pbr.json
+│       │   ├── requires.txt
+│       │   └── top_level.txt
+│       └── tests
+│           ├── __init__.py
+│           ├── conftest.py
+│           └── unit
+│               ├── __init__.py
+│               ├── resources
+│               │   ├── adminer-0.2.1.tgz
+│               │   └── app-test.yaml
+│               ├── test_application_class.py
+│               └── test_camel_case.py
 ├── test-requirements.txt
-├── tox.ini
-
+└── tox.ini
 ```
 
 The `app_manifest.yaml` is the most important configuration step since it
@@ -219,7 +266,7 @@ One must install via pip install method described in the Installation section.
 To get command line options:
 
 ```shell
-starlingx-app-generator -h
+stx-app-generator -h
 ```
 
 Recommend reviewing the '-h' output for a full list of options.
@@ -227,7 +274,7 @@ Recommend reviewing the '-h' output for a full list of options.
 Here is an example.
 
 ```shell
-starlingx-app-generator -i app_manifest.yaml -t [armada/fluxcd/both] -o ./output
+stx-app-generator -i app_manifest.yaml -t [armada/fluxcd/both] -o ./output
 ```
 
 With the command above, the StarlingX App Generator will create a set of files
@@ -357,7 +404,7 @@ In order to allow such customization, the generator provides additional
 functions to modify specific files in the package.
 
 ```shell
-starlingx-app-generator -i app_manifest.yaml -t <armada/fluxcd/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
+stx-app-generator -i app_manifest.yaml -t <armada/fluxcd/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
 ```
 
 Where:
