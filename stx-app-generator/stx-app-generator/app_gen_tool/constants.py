@@ -1,12 +1,6 @@
 """Declare Constants for Repository Here."""
-# Variables for armada packaging
 import getpass
 import os
-
-# Variables for Aramada packaging
-ARMADA_CHART_TEMPLATE = os.path.join('templates_armada', 'armada-chart.template')
-ARMADA_CHARTGROUP_TEMPLATE = os.path.join('templates_armada', 'armada-chartgroup.template')
-ARMADA_MANIFEST_TEMPLATE = os.path.join('templates_armada', 'armada-manifest.template')
 
 # Variables for FluxCD packaging
 FLUXCD_KUSTOMIZATION_TEMPLATE = os.path.join('templates_fluxcd', 'kustomization.template')

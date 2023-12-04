@@ -6,7 +6,6 @@ import shutil
 import sys
 import yaml
 
-from app_gen_tool.armada import Armada
 from app_gen_tool.fluxcd import FluxCD
 
 
@@ -129,7 +128,6 @@ def print_help():
     print('Options:')
     print('    -i, --input yaml_file    generate app from yaml_file')
     print('    -o, --output folder      generate app to output folder')
-    print('    -t, --type package       select Armada, Fluxcd or Both packaging')
     print('        --overwrite          overwrite the output dir')
     print('        --no-package         does not create app tarball')
     print('        --package-only       only creates tarball from dir')
@@ -177,24 +175,16 @@ def create_app_directories(app_out, overwrite):
         os.makedirs(app_out)
 
 
-def generate_app(app_data, package_type, output_folder, package_only, no_package):
-    """Generates the app based on the package type"""
-    if package_type in ('armada', 'both'):
-        app = Armada(app_data, output_folder)
-        app.generate(package_only, no_package)
-    elif package_type in ('fluxcd', 'both'):
-        app = FluxCD(app_data, output_folder)
-        app.generate(package_only, no_package)
-    else:
-        print('Error: Invalid package type')
-        sys.exit(1)
+def generate_app(app_data, output_folder, package_only, no_package):
+    """Generates the app."""
+    app = FluxCD(app_data, output_folder)
+    app.generate(package_only, no_package)
 
 
 def main(argv):
     """Main Method with argument parsing."""
     input_file = ''
     output_folder = '.'
-    package_type = ''
     overwrite = False
     package_only = False
     no_package = False
@@ -224,8 +214,6 @@ def main(argv):
             input_file = value
         if option in ('-o', '--output', '--output='):
             output_folder = value
-        if option in ('-t', '--type', '--type='):
-            package_type = value.lower()
         if option in ('--no-package'):
             no_package = True
         if option in ('--package-only'):
@@ -237,9 +225,7 @@ def main(argv):
             '. Please consult our README if further clarification is needed'
         )
         sys.exit(1)
-    if not package_type:
-        print('Error: Select type of packaging (armada/fluxcd/both)')
-        sys.exit(1)
+
     if not os.path.isfile(os.path.abspath(input_file)):
         print('Error: input file not found')
         sys.exit(1)
@@ -257,5 +243,4 @@ def main(argv):
 
         create_app_directories(output_folder, overwrite)
 
-        # app = Application(app_data, package_type, output_folder)
-        generate_app(app_data, package_type, output_folder, package_only, no_package)
+        generate_app(app_data, output_folder, package_only, no_package)

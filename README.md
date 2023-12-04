@@ -21,16 +21,11 @@ Below you will find the steps to deploy an application as a **StarlingX App**.
       - [Plugins](#plugins)
       - [Metadata](#metadata)
       - [Tarballs](#tarballs)
-    - [Armada Packaging](#armada-packaging)
-      - [Armada Manifest](#armada-manifest)
-      - [Metadata](#metadata-1)
-      - [Tarballs](#tarballs-1)
   - [Customizing the application](#customizing-the-application)
     - [FluxCD Manifest](#fluxcd-manifest)
       - [FluxCD](#fluxcd)
       - [Plugins](#plugins-1)
       - [Other files](#other-files)
-    - [Armada Manifest](#armada-manifest-1)
 
 ## Why deploy an application as a StarlingX application?
 
@@ -53,7 +48,7 @@ Deploying applications offers a number of benefits in a deployed environment:
 
 ## Software Requirements
 
-- Helm version 2+
+- Helm version 3+
 - Python version 3.8+
 - Python packages tracked in ./stx-app-generator/stx-app-generator/requirements.txt
 - For Testing, Python packages tracked in ./test-requirements.txt
@@ -130,7 +125,6 @@ This is what you'll find in the `app-gen-tool` repository:
 │       ├── app_gen_tool
 │       │   ├── __init__.py
 │       │   ├── application.py
-│       │   ├── armada.py
 │       │   ├── cmd
 │       │   │   ├── __init__.py
 │       │   │   └── generator.py
@@ -138,10 +132,6 @@ This is what you'll find in the `app-gen-tool` repository:
 │       │   ├── constants.py
 │       │   ├── fluxcd.py
 │       │   ├── generator.py
-│       │   ├── templates_armada
-│       │   │   ├── armada-chart.template
-│       │   │   ├── armada-chartgroup.template
-│       │   │   └── armada-manifest.template
 │       │   ├── templates_flux
 │       │   │   ├── base
 │       │   │   │   ├── helmrepository.template
@@ -226,9 +216,6 @@ Note that the minimum required fields that will need to be filled in order
 for the StarlingX App Generator to work properly will depend on the intended
 type of packaging.
 
->_NOTE_: The two other sections bellow ([Metadata file configuration](#metadata-file-configuration)
-and [App Setup Configuration](#app-setup-configuration)) will only be necessary
-if you intend to package your application utilizing FluxCD.
 ### Metadata File Configuration
 
 In this stage the section **metadataFile-config** from the
@@ -274,7 +261,7 @@ Recommend reviewing the '-h' output for a full list of options.
 Here is an example.
 
 ```shell
-stx-app-generator -i app_manifest.yaml -t [armada/fluxcd/both] -o ./output
+stx-app-generator -i app_manifest.yaml -o ./output
 ```
 
 With the command above, the StarlingX App Generator will create a set of files
@@ -355,8 +342,6 @@ everything.
 Firstly it will package every helm-chart, that was given in the
 `app_manifest.yaml` file, into a `.tgz` file, saving these files into a folder
 named `charts`.
->_NOTE_: For the Armada packaging, the creation of the helm-charts tarball will
-be before the creation of the manifest.
 
 The generator, then, will package the plugins with the [wheel](https://peps.python.org/pep-0491/)
 format.
@@ -383,19 +368,7 @@ The structure of the app inside the tarball will be the following:
 > At this point, the generated package is a working StarlingX App, however it
 > contains empty templates for some files. The following sections will describe
 > how to further enhance your StarlingX App.
-### Armada Packaging
 
-#### Armada Manifest
-
-TODO: Check about adding this link
-https://opendev.org/airship/armada/src/commit/2b714888c490a9f7c5a11383eb18b7226d1b1dc8/docs/source/operations/guide-build-armada-yaml.rst
-#### Metadata
-
-#TODO
-#### Tarballs
-
-#TODO
-## Customizing the application
 
 If you wish to add customization for the particularities of your application,
 it is important to modify some of the generated files.
@@ -404,13 +377,12 @@ In order to allow such customization, the generator provides additional
 functions to modify specific files in the package.
 
 ```shell
-stx-app-generator -i app_manifest.yaml -t <armada/fluxcd/both> [-o ./output] [--overwrite] [--no-package]|[--package-only]
+stx-app-generator -i app_manifest.yaml [-o ./output] [--overwrite] [--no-package]|[--package-only]
 ```
 
 Where:
 
 - `-i/--input`: path to the `app_manifest.yaml` configuration file.
-- `-t/--type`: type of packaging, needs to choose between armada, fluxcd or both.
 - `-o/--output`: output folder. Defaults to a new folder with the app name in
   the current directory.
 - `--overwrite`: deletes existing output folder before starting.
@@ -466,7 +438,3 @@ StarlingX platform.
 With that in mind, it is recommended to check if the `metadata` and the `setup.cfg`
 have been created as they should. Particularly, the `setup.cfg` may need careful
 attention if the modifications on the plugin file should be reflected in it.
-
-### Armada Manifest
-
-#TODO

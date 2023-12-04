@@ -49,9 +49,5 @@ setup(
             f'{SITE_PACKAGES_DIR}/{PACKAGE_DIRECTORY}/templates_plugins',
             _get_list_of_files(f'{PACKAGE_DIRECTORY}/templates_plugins')
         ),
-        (
-            f'{SITE_PACKAGES_DIR}/{PACKAGE_DIRECTORY}/templates_armada',
-            _get_list_of_files(f'{PACKAGE_DIRECTORY}/templates_armada')
-        ),
     ]
 )

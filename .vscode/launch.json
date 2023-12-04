@@ -15,13 +15,12 @@
             "args": [
                 "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
                 "--output=${workspaceFolder}/example/output",
-                "--type=fluxcd",
                 "--overwrite"
             ]
         },
         {
             // First pip install this repo
-            // stx-app-generator --input=./example/app-test-adminer-1.yaml --output=./example/output --type=fluxcd --overwrite
+            // stx-app-generator --input=./example/app-test-adminer-1.yaml --output=./example/output --overwrite
             "name": "Python: Installed Generator",
             "type": "python",
             "request": "launch",
@@ -32,7 +31,6 @@
             "args": [
                 "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
                 "--output=${workspaceFolder}/example/output",
-                "--type=fluxcd",
                 "--overwrite"
             ]
         }
