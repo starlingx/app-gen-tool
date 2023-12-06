@@ -10,7 +10,7 @@ from app_gen_tool.fluxcd import FluxCD
 
 
 def parse_yaml(yaml_in):
-    """Pare generator input yaml file."""
+    """Parse generator input yaml file."""
     yaml_data = ''
     try:
         with open(yaml_in, 'r', encoding='utf-8') as f:
@@ -208,6 +208,7 @@ def main(argv):
     for option, value in options:
         if option in ('-h', '--help'):
             print_help()
+            sys.exit(0)
         if option in ('--overwrite'):
             overwrite = True
         if option in ('-i', '--input', '--input='):
@@ -237,7 +238,6 @@ def main(argv):
         output_folder = os.path.join(
             os.path.abspath(output_folder), extract_app_name(app_data)
         )
-        print(output_folder)
         if not check_app_directory(output_folder, overwrite, package_only):
             sys.exit(1)
 

@@ -143,7 +143,7 @@ class FluxCD(Application):
             with open(metadata_file, 'a', encoding='utf-8') as f:
                 f.write('\nhelm_repo: stx-platform\n')
                 if self.metadata is not None:
-                    yaml.safe_dump(self.metadata, f)
+                    yaml.safe_dump(self.metadata, f, sort_keys=False)
         except Exception:
             return False
 
@@ -380,7 +380,7 @@ class FluxCD(Application):
         except FileNotFoundError:
             print(f'File {kustomization_template} not found')
             return False
-        kustom_file = fluxcd_dir + 'kustomization.yaml'
+        kustom_file = os.path.join(fluxcd_dir, 'kustomization.yaml')
         with open(kustom_file, 'a', encoding='utf-8') as f:
             # substitute values
             for line in kustomization_schema:
@@ -482,7 +482,11 @@ class FluxCD(Application):
             static_override_file = os.path.join(
                 fluxcd_dir, a_chart['name'], static_overrides_name
             )
-            open(static_override_file, 'w', encoding='utf-8').close()
+            try:
+                with open(static_override_file, mode='w', encoding="utf-8") as stream:
+                    yaml.dump(a_chart['values'], stream, sort_keys=False)
+            except yaml.YAMLError:
+                print(f'Error while trying to write {static_override_file}')
 
         return True
 

@@ -46,6 +46,8 @@ class Application(ABC):
         for i in range(len(self._chart)):
             self._chart[i]["namespace"] = self._app["namespace"]
             self._listcharts["chart_names"].append(self._chart[i]["name"])
+            ret = self._get_values_file(self._chart[i]['path'])
+            self._chart[i]['values'] = ret
 
         # Initialize setup data
         self.plugin_setup = app_data["setupFile-config"]
@@ -152,13 +154,30 @@ class Application(ABC):
 
         return True
 
+    def _get_values_file(self, path):
+        '''Function that retrives the content of a values file and saves them in a variable'''
+
+        values_yaml_path = os.path.join(path, "values.yaml")
+        try:
+            with open(values_yaml_path, "r", encoding='utf-8') as f:
+                values_yaml_file = yaml.safe_load(f)
+        except FileNotFoundError:
+            print(f'File {values_yaml_path} not found')
+            sys.exit(1)
+        except yaml.YAMLError:
+            print(f'Error while trying to load {values_yaml_path}, '
+                  'check if it is a valid YAML file.')
+            sys.exit(1)
+
+        return values_yaml_file
+
     # pyyaml does not support writing yaml block with initial indent
     # add initial indent for yaml block substitution
     def _write_yaml_to_manifest(self, key, src, init_indent):
         target = {}
         # add heading key
         target[key] = src
-        lines = yaml.safe_dump(target).split("\n")
+        lines = yaml.safe_dump(target, sort_keys=False).split("\n")
         # remove ending space and first line
         lines.pop()
         lines.pop(0)
