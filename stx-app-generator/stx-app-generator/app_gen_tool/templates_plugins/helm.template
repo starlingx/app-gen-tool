@@ -11,8 +11,8 @@ class {name}Helm(base.FluxCDBaseHelm):
     SUPPORTED_APP_NAMESPACES = {{constants.HELM_APP: SUPPORTED_NAMESPACES,
     }}
 
-    CHART = constants.HELM_CHART
-    HELM_RELEASE = constants.FLUXCD_HELMRELEASE
+    CHART = constants.HELM_CHART_{upper}
+    HELM_RELEASE = constants.FLUXCD_HELMRELEASE_{upper}
 
     def get_namespaces(self):
         return self.SUPPORTED_NAMESPACES

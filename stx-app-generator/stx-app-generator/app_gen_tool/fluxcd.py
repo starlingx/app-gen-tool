@@ -5,6 +5,7 @@ import subprocess
 import yaml
 
 from app_gen_tool.application import Application
+from app_gen_tool.common import uppercase_name
 from app_gen_tool import constants
 
 
@@ -193,10 +194,18 @@ class FluxCD(Application):
             return False
 
         common_file = os.path.join(plugin_dir, appname, 'common', 'constants.py')
-        output = common_schema.format(appname=appname, name=name, namespace=namespace)
 
         with open(common_file, 'w', encoding='utf-8') as f:
-            f.write(output)
+            f.write(f'HELM_NS = "{namespace}"\nHELM_APP = "{appname}"\n')
+
+        for idx in range(len(chart)):
+            a_chart = chart[idx]
+            name = a_chart['name']
+            upper_name = uppercase_name(name)
+
+            output = common_schema.format(upper=upper_name, name=name)
+            with open(common_file, 'a', encoding='utf-8') as f:
+                f.write(output)
 
         self.create_init_file(self._app['outputCommonDir'])
 
@@ -214,12 +223,14 @@ class FluxCD(Application):
             updated_chart_name = (
                 a_chart['name'].replace(' ', '_').replace('-', '_') + '.py'
             )
+            upper_name = uppercase_name(a_chart['name'])
+
             helm_file = os.path.join(plugin_dir, appname, 'helm', updated_chart_name)
 
             name = a_chart['name'].replace('-', ' ').title().replace(' ', '')
             namespace = a_chart['namespace']
 
-            output = helm_schema.format(appname=appname, name=name)
+            output = helm_schema.format(appname=appname, name=name, upper=upper_name)
 
             with open(helm_file, 'w', encoding='utf-8') as f:
                 f.write(output)
