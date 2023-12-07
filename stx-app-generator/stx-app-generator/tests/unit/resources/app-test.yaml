@@ -8,10 +8,7 @@ appManifestFile-config:
     - name: adminer
       version: 0.2.1
       path: ./stx-app-generator/stx-app-generator/tests/unit/resources/adminer/adminer
-  chartGroup:
-    - name:  adminer
-      chart_names:
-        -  adminer
+      chartGroup: chartGroup-adminer
 #################################################
 ## App Metadata Configuration
 # for further details about possible configurations on this file, please

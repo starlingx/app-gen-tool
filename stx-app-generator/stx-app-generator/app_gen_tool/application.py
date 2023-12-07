@@ -32,9 +32,8 @@ class Application(ABC):
         )
 
         # Initialize chartgroup
-        self._chartgroup = app_data["appManifestFile-config"]["chartGroup"]
-        for i in range(len(self._chartgroup)):
-            self._chartgroup[i]["namespace"] = self._app["namespace"]
+        self._chartgroup = app_data["appManifestFile-config"]["chartGroup"] \
+            = app_data["appManifestFile-config"]["chart"][0]["chartGroup"]
 
         # Create empty list that will contain all the charts
         self._listcharts = {}
@@ -95,17 +94,18 @@ class Application(ABC):
                     elif "version:" in line_data[0]:
                         chart_file_data["version"] = line_data[-1]
 
-            # To-do chart type different from dir
-            for key in manifest_data:
-                err_str = ""
-                if key not in chart_file_data:
-                    err_str = \
-                        f'"{key}" is present in app-manifest.yaml but not in {chart_yaml_file}'
-                    raise KeyError(err_str)
-                if manifest_data[key] != chart_file_data[key]:
-                    err_str = \
-                        f'"{key}" has different values in app-manifest.yaml and {chart_yaml_file}'
-                    raise ValueError(err_str)
+                # To-do chart type different from dir
+                for key in manifest_data:
+                    err_str = ""
+                    if key not in chart_file_data:
+                        err_str = \
+                            f'"{key}" is present in app-manifest.yaml but not in {chart_yaml_file}'
+                        raise KeyError(err_str)
+                    if manifest_data[key] != chart_file_data[key]:
+                        err_str = \
+                            f'"{key}" has different values ' \
+                            f'in app-manifest.yaml and {chart_yaml_file}'
+                        raise ValueError(err_str)
 
     def get_app_name(self):
         """Return name of app."""
