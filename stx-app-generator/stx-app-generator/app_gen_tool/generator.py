@@ -123,7 +123,7 @@ def print_help():
     print('StarlingX User Application Generator')
     print('')
     print('Usage:')
-    print('    python app-gen.py [Option]')
+    print('    stx-app-generator [Option]')
     print('')
     print('Options:')
     print('    -i, --input yaml_file    generate app from yaml_file')
