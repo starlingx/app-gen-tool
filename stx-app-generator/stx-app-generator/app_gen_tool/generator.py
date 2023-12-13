@@ -40,8 +40,14 @@ def check_manifest(manifest_data):  # pylint: disable=too-many-return-statements
         return False
 
     # check chartGroup values
-    if 'chartGroup' not in manifest_data['appManifestFile-config']:
-        print('Error: "chartGroup" is missing.')
+    try:
+        if 'chartGroup' not in \
+                manifest_data['appManifestFile-config']['chart'][0]:
+            print('Error: "chartGroup" is missing.')
+            return False
+    except IndexError:
+        print("Please make sure that there is at least one chart"
+              "correctly specified in the app-gen tool")
         return False
 
     # check chart values
