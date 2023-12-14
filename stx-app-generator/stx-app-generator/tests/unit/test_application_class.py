@@ -1,18 +1,10 @@
+"""This testfile tests the Application class"""
+import git
 import os
 import shutil
-import tarfile
-
+from app_gen_tool.common import get_chart_from_git
 from app_gen_tool.fluxcd import FluxCD
 from app_gen_tool.generator import parse_yaml, create_app_directories, check_input_file
-
-
-def _extract(tar_url, extract_path='.'):
-    """Extracts content from a .tar package stored on the web"""
-    tar = tarfile.open(tar_url, 'r')
-    for item in tar:
-        tar.extract(item, extract_path)
-        if item.name.find(".tgz") != -1 or item.name.find(".tar") != -1:
-            _extract(item.name, "./" + item.name[:item.name.rfind('/')])
 
 
 class TestFluxCDAppGen:
@@ -20,14 +12,13 @@ class TestFluxCDAppGen:
 
     def setup_class(cls):
 
-        current_file = os.path.abspath(__file__)
-        current_folder = os.path.dirname(current_file)
-        resource_folder = os.path.join(current_folder, 'resources')
-        input_file = os.path.join(resource_folder, 'app-test.yaml')
-        test_helm_chart = os.path.join(resource_folder, 'adminer-0.2.1.tgz')
+        cls.current_file = os.path.abspath(__file__)
+        cls.current_folder = os.path.dirname(cls.current_file)
+        cls.resource_folder = os.path.join(cls.current_folder, 'resources')
+        input_file = os.path.join(cls.resource_folder, 'app-test.yaml')
 
-        cls.OUTPUT_FOLDER = os.path.join(current_folder, "TEST_OUTPUT")
-        cls.helm_chart_folder = os.path.join(resource_folder, 'adminer')
+        cls.OUTPUT_FOLDER = os.path.join(cls.current_folder, "TEST_OUTPUT")
+        cls.helm_chart_folder = os.path.join(cls.resource_folder, 'adminer')
         cls.app_data = parse_yaml(input_file)
 
         try:
@@ -42,8 +33,7 @@ class TestFluxCDAppGen:
         if not os.path.exists(cls.OUTPUT_FOLDER):
             os.makedirs(cls.OUTPUT_FOLDER, exist_ok=True)
 
-        if not os.path.exists(cls.helm_chart_folder):
-            _extract(test_helm_chart, cls.helm_chart_folder)
+
 
     def teardown_class(cls):
 
@@ -75,3 +65,27 @@ class TestFluxCDAppGen:
         file_exists = os.path.exists(output_file)
 
         assert file_exists
+        # assert True
+
+    def test_clone_helm_chart_from_git(self):
+        """Test cloning helm chart from a git url"""
+        helm_chart_git_url = "https://github.com/cetic/helm-adminer.git"
+        tmp_folder = os.path.join(self.current_folder, "tmp-git-test")
+        try:
+            if not os.path.exists(tmp_folder):
+                os.makedirs(tmp_folder, exist_ok=False)
+            git.Repo.clone_from(helm_chart_git_url, tmp_folder)
+            git_name = "helm-adminer"
+            new_path = os.path.join(tmp_folder, git_name)
+            get_chart_from_git(new_path, tmp_folder, helm_chart_git_url, git_name)
+            assert os.path.exists(new_path)
+        except git.exc.GitError:
+            print(f"git repository {helm_chart_git_url} does not exist or is not public!")
+            assert False
+        except Exception as e:
+            print(f"Exception error {e} occurred!")
+            assert False
+        finally:
+            if os.path.exists(tmp_folder):
+                shutil.rmtree(tmp_folder)
+            assert not os.path.exists(tmp_folder)

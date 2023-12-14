@@ -13,5 +13,5 @@ FLUXCD_LIFECYCLE_TEMPLATE = os.path.join('templates_plugins', 'lifecycle.templat
 
 # Other variables
 BIN_FETCH_CHART_INFO = os.path.join('scripts', 'fetch_chart_info.sh')
-TEMP_USER_DIR = os.path.join('tmp', getpass.getuser())
+TEMP_USER_DIR = os.path.join('/tmp', getpass.getuser())
 APP_GEN_PY_PATH = os.path.split(os.path.realpath(__file__))[0]

@@ -1,7 +1,6 @@
 """Generator Main Module."""
 import argparse
 import os
-import re
 import shutil
 import sys
 import yaml
@@ -86,55 +85,6 @@ def check_manifest(manifest_data):  # pylint: disable=too-many-return-statements
                 f'Error: Chart attribute \'path\' is missing in chart {chart["name"]}.'
             )
             return False
-        else:
-            # TODO: To support branches/tags in git repo
-            if chart['path'].endswith('.git'):
-                if 'subpath' not in chart:
-                    print(
-                        'Error: Chart attribute "subpath" is missing in '
-                        f'chart {chart["name"]}.'
-                    )
-                    return False
-                chart['_pathType'] = 'git'
-                gitname = re.search(r'[^/]+(?=\.git$)', chart['path']).group()
-                if gitname:
-                    chart['_gitname'] = gitname
-                else:
-                    print(f'Error: Invalid \'path\' in chart {chart["name"]}.')
-                    print(
-                        '       only "local dir", ".git", ".tar.gz", ".tgz" are supported'
-                    )
-                    return False
-            elif chart['path'].endswith('.tar.gz') or chart['path'].endswith('.tgz'):
-                if 'subpath' not in chart:
-                    print(
-                        'Error: Chart attribute "subpath" is missing in '
-                        f'chart {chart["name"]}.'
-                    )
-                    return False
-                chart['_pathType'] = 'tarball'
-                tarname = \
-                    re.search(
-                        r'[^/]+(?=\.tgz)|[^/]+(?=\.tar\.gz)',
-                        chart['path']
-                    ).group()
-                if tarname:
-                    chart['_tarname'] = tarname
-                else:
-                    print(f'Error: Invalid \'path\' in chart {chart["name"]}.')
-                    print(
-                        "       only 'local dir', '.git', '.tar.gz', '.tgz' are supported"
-                    )
-                    return False
-            else:
-                if not os.path.isdir(chart['path']):
-                    print(f'Error: Invalid \'path\' in chart {chart["name"]}.')
-                    print(
-                        "       only 'local dir', '.git', '.tar.gz', '.tgz' are supported"
-                    )
-                    return False
-                chart['_pathType'] = 'dir'
-
     return True
 
 

@@ -8,21 +8,8 @@ appManifestFile-config:
     - name:  # required
       version:  # required
       path:  # required
-      chartGroup:  # required
+      chartGroup:  # required name
       # add more if you have more than one chart
-  chartGroup:
-    - name:  # required
-      description:  # required for Armada
-      sequenced:  # required for Armada <true/false>
-      chart_names:
-        -  # required
-        -  # optional
-        # add more if you have more than one chartgroup for your Armada app
-  manifest:
-    name:  # required for Armada
-    releasePrefix:  # required for Armada
-
-## For Armada packaging the sections bellow are not necessary.
 
 #################################################
 ## App Metadata Configuration
@@ -79,7 +66,7 @@ metadataFile-config:
 setupFile-config:
   metadata:
     author:  # required
-    author-email:  # required
+    author_email: # required
     url:  # required
     classifier:  # required
       -  # required

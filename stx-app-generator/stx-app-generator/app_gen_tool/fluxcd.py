@@ -618,8 +618,9 @@ class FluxCD(Application):
 
         for i, plug in enumerate(plugins_names):
             out += (
-                f'\t{i+1:03d}_{plug} = k8sapp_{self.APP_NAME_WITH_UNDERSCORE}.'
-                f'helm.{plug.replace("-","_")}'
+                f'\t{i + 1: 03d}_{plug} = k8sapp'
+                f'_{self.APP_NAME_WITH_UNDERSCORE}.'
+                f'helm.{plug.replace("-", "_")}'
             )
 
             out += f':{plug.replace("-", " ").title().replace(" ", "")}Helm\n'

@@ -13,7 +13,7 @@
             "console": "integratedTerminal",
             "justMyCode": true,
             "args": [
-                "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
+                "--input=${workspaceFolder}/example/app-test-example.yaml",
                 "--output=${workspaceFolder}/example/output",
                 "--overwrite"
             ]
@@ -29,7 +29,7 @@
             "console": "integratedTerminal",
             "justMyCode": true,
             "args": [
-                "--input=${workspaceFolder}/example/app-test-adminer-1.yaml",
+                "--input=${workspaceFolder}/example/app-test-example.yaml",
                 "--output=${workspaceFolder}/example/output",
                 "--overwrite"
             ]

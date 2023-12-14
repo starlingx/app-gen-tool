@@ -9,9 +9,11 @@ import yaml
 
 from abc import ABC
 from abc import abstractmethod
-from urllib import request
 
+from app_gen_tool.common import extract
+from app_gen_tool.common import get_chart_from_git
 from app_gen_tool.common import to_camel_case
+from app_gen_tool.common import transform_rel_path_into_abs_path
 from app_gen_tool import constants
 
 
@@ -28,7 +30,8 @@ class Application(ABC):
         # Initialize application config
         self._app: dict = {}
         self._app = app_data["appManifestFile-config"]
-        self._temp_app_dir = os.path.join(constants.TEMP_USER_DIR, self.get_app_name())
+        self._temp_app_dir = os.path.join(constants.TEMP_USER_DIR,
+                                          self.get_app_name())
         self.output_folder: str = output_folder
 
         self.APP_NAME = self._app["appName"]
@@ -42,15 +45,24 @@ class Application(ABC):
             = app_data["appManifestFile-config"]["chart"][0]["chartGroup"]
 
         # Create empty list that will contain all the charts
-        self._listcharts = {}
-        self._listcharts["chart_names"] = []
-        self._listcharts["namespace"] = self._app["namespace"]
+        self._listcharts = {
+            "chart_names": [],
+            "namespace": self._app["namespace"]
+        }
 
         # Initialize chart
         self._chart = app_data["appManifestFile-config"]["chart"]
         for i in range(len(self._chart)):
             self._chart[i]["namespace"] = self._app["namespace"]
             self._listcharts["chart_names"].append(self._chart[i]["name"])
+            self._chart[i]['pathType'] = self._define_chart_pathtype(i)
+            if self._chart[i]['pathType'] == 'git':
+                self._process_git_helm_charts(i)
+            else:
+                self._chart[i]['path'] = transform_rel_path_into_abs_path(os.getcwd(),
+                                                                          self._chart[i]['path'])
+            if self._chart[i]['pathType'] == 'tarball':
+                self._extract_helm_tars_to_temp_dir(chart_index=i)
             ret = self._get_values_file(self._chart[i]['path'])
             self._chart[i]['values'] = ret
 
@@ -77,41 +89,42 @@ class Application(ABC):
                 chart["version"],
             )
 
-            if chart["_pathType"] == "dir":
-                try:
-                    chart_metadata_f = open(chart_yaml_file, "r", encoding="utf-8")
-                except Exception as e:
-                    print(f"ERROR: {e}")
-                    sys.exit(1)
-                chart_file_lines = chart_metadata_f.readlines()
-                chart_file_lines = [
-                    cline
-                    for cline in chart_file_lines
-                    if len(cline) > 0 and cline[0] != "#"
-                ]
-                chart_metadata_f.close()
-                for line in chart_file_lines:
-                    line = line.rstrip("\n")
-                    line_data = line.split()
-                    if not line_data:
-                        continue
-                    if "name:" in line_data[0]:
-                        chart_file_data["name"] = line_data[-1]
-                    elif "version:" in line_data[0]:
-                        chart_file_data["version"] = line_data[-1]
+            try:
+                chart_metadata_f = open(chart_yaml_file, "r",
+                                        encoding="utf-8")
+            except Exception as e:
+                print(f"ERROR: {e}")
+                sys.exit(1)
+            chart_file_lines = chart_metadata_f.readlines()
+            chart_file_lines = [
+                cline
+                for cline in chart_file_lines
+                if len(cline) > 0 and cline[0] != "#"
+            ]
+            chart_metadata_f.close()
+            for line in chart_file_lines:
+                line = line.rstrip("\n")
+                line_data = line.split()
+                if not line_data:
+                    continue
+                if "name:" in line_data[0]:
+                    chart_file_data["name"] = line_data[-1]
+                elif "version:" in line_data[0]:
+                    chart_file_data["version"] = line_data[-1]
 
-                # To-do chart type different from dir
-                for key in manifest_data:
-                    err_str = ""
-                    if key not in chart_file_data:
-                        err_str = \
-                            f'"{key}" is present in app-manifest.yaml but not in {chart_yaml_file}'
-                        raise KeyError(err_str)
-                    if manifest_data[key] != chart_file_data[key]:
-                        err_str = \
-                            f'"{key}" has different values ' \
-                            f'in app-manifest.yaml and {chart_yaml_file}'
-                        raise ValueError(err_str)
+            # To-do chart type different from dir
+            for key in manifest_data:
+                err_str = ""
+                if key not in chart_file_data:
+                    err_str = \
+                        f'"{key}" is present in app-manifest.yaml but not in' \
+                        f'{chart_yaml_file}'
+                    raise KeyError(err_str)
+                if manifest_data[key] != chart_file_data[key]:
+                    err_str = \
+                        f'"{key}" has different values ' \
+                        f'in app-manifest.yaml and {chart_yaml_file}'
+                    raise ValueError(err_str)
 
     def get_app_name(self):
         """Return name of app.
@@ -121,7 +134,8 @@ class Application(ABC):
         """
         return self._app["appName"]
 
-    def _package_helm_chart(self, chart, chart_dir) -> bool:
+    @staticmethod
+    def _package_helm_chart(chart, chart_dir) -> bool:
         """Sub-process of app generation. Generate application helm-charts tarball.
 
         Args:
@@ -151,7 +165,8 @@ class Application(ABC):
             return False
 
         # package helm chart
-        cmd_package = ["helm", "package", chart["path"], "--destination=" + chart_dir]
+        cmd_package = ["helm", "package", chart["path"],
+                       "--destination=" + chart_dir]
         subproc = subprocess.run(
             cmd_package,
             env=os.environ.copy(),
@@ -172,7 +187,8 @@ class Application(ABC):
 
         return True
 
-    def _get_values_file(self, path):
+    @staticmethod
+    def _get_values_file(path):
         """Retrieve the content of a values file and saves them in a dictionary.
 
         Args:
@@ -181,6 +197,7 @@ class Application(ABC):
         Returns:
             dict: Data from the values.yaml found in the Helm chart path.
         """
+
         values_yaml_path = os.path.join(path, "values.yaml")
         try:
             with open(values_yaml_path, "r", encoding='utf-8') as f:
@@ -196,7 +213,8 @@ class Application(ABC):
 
     # pyyaml does not support writing yaml block with initial indent
     # add initial indent for yaml block substitution
-    def _write_yaml_to_manifest(self, key, src, init_indent):
+    @staticmethod
+    def _write_yaml_to_manifest(key, src, init_indent):
         """Return the values of a given key in a yaml file.
 
         Args:
@@ -207,9 +225,8 @@ class Application(ABC):
         Returns:
             str: Values with indentation and break lines.
         """
-        target = {}
+        target = {key: src}
         # add heading key
-        target[key] = src
         lines = yaml.safe_dump(target, sort_keys=False).split("\n")
         # remove ending space and first line
         lines.pop()
@@ -284,7 +301,8 @@ class Application(ABC):
             key = block_key[0].lower()
             indent = int(block_key[1])
             if key in dicts:
-                out_line = self._write_yaml_to_manifest(key, dicts[key], indent)
+                out_line = self._write_yaml_to_manifest(key, dicts[key],
+                                                        indent)
             else:
                 out_line = ""
         return out_line
@@ -303,102 +321,7 @@ class Application(ABC):
         ret = False
         chart_path = ""
         print(f'Processing chart {chart["name"]}...')
-        # check pathtype of the chart
-        if chart["_pathType"] == "git":
-            # download git
-
-            print("Processing chart _pathType git...")
-
-            if not os.path.exists(self._temp_app_dir):
-                os.makedirs(self._temp_app_dir)
-            # if the git folder exists, check git name and use that folder
-            # otherwise git clone from upstream
-            if not os.path.exists(self._temp_app_dir + chart["_gitname"]):
-                saved_pwd = os.getcwd()
-                os.chdir(self._temp_app_dir)
-                cmd = ["git", "clone", chart["path"]]
-
-                subproc = subprocess.run(
-                    cmd,
-                    env=os.environ.copy(),
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                )
-
-                if subproc.returncode != 0:
-                    output = str(subproc.stderr, encoding="utf-8")
-                    print(output)
-                    print(f'Error: git clone {chart["_gitname"]} failed')
-                    os.chdir(saved_pwd)
-                    return False
-                os.chdir(saved_pwd)
-            else:
-                # git pull to ensure folder up-to-date
-                saved_pwd = os.getcwd()
-                os.chdir(self._temp_app_dir + chart["_gitname"])
-                cmd = ["git", "pull"]
-
-                subproc = subprocess.run(
-                    cmd,
-                    env=os.environ.copy(),
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                )
-
-                if subproc.returncode != 0:
-                    output = str(subproc.stderr, encoding="utf-8")
-                    print(output)
-                    print(f'Error: git pull for {chart["_gitname"]} failed')
-                    os.chdir(saved_pwd)
-                    return False
-
-                os.chdir(saved_pwd)
-
-            chart_path = os.path.join(
-                self._temp_app_dir, chart["_gitname"], chart["subpath"]
-            )
-
-        elif chart["_pathType"] == "tarball":
-            print("Processing chart _pathType tarball...")
-
-            if not os.path.exists(self._temp_app_dir):
-                os.makedirs(self._temp_app_dir)
-            try:
-                # check whether it's a url or local tarball
-                if not os.path.exists(chart["path"]):
-                    # download tarball
-                    tarpath = self._temp_app_dir + chart["_tarname"] + ".tgz"
-                    if not os.path.exists(tarpath):
-                        res = request.urlopen(chart["path"])  # nosec
-                        with open(tarpath, "wb") as f:
-                            f.write(res.read())
-                else:
-                    tarpath = chart["path"]
-
-                # extract tarball
-                chart_tar = tarfile.open(tarpath, "r:gz")
-                chart_files = chart_tar.getnames()
-
-                # get tar arcname for packaging helm chart process
-                # TODO: compatible with the case that there is no arcname
-                chart["_tarArcname"] = chart_files[0].split("/")[0]
-                if not os.path.exists(chart["_tarArcname"]):
-                    for chart_file in chart_files:
-                        chart_tar.extract(chart_file, self._temp_app_dir)
-                chart_tar.close()
-            except Exception as e:
-                print(f"Error: {e}")
-                return False
-
-            chart_path = os.path.join(
-                self._temp_app_dir, chart["_tarArcname"], chart["subpath"]
-            )
-
-        elif chart["_pathType"] == "dir":
-            print("Processing chart _pathType dir...")
-
-            chart_path = chart["path"]
-
+        chart_path = chart["path"]
         # update chart path
         # remove ending '/', if it exists...
         chart["path"] = chart_path.rstrip("/")
@@ -433,7 +356,8 @@ class Application(ABC):
 
     # Sub-process of app generation
     # generate application sha256 file
-    def _gen_sha256(self, in_file):
+    @staticmethod
+    def _gen_sha256(in_file):
         """Sub-process of app generation. Generate hash function of a file.
 
         Args:
@@ -478,7 +402,8 @@ class Application(ABC):
         try:
             with open(checksum_file, "a", encoding="utf-8") as f:
                 for target_file in sorted(app_files):
-                    f.write(self._gen_sha256(target_file) + " *" + target_file + "\n")
+                    f.write(self._gen_sha256(
+                        target_file) + " *" + target_file + "\n")
         except Exception as e:
             print(f"Error: {e}")
 
@@ -496,7 +421,62 @@ class Application(ABC):
         os.chdir(store_cwd)
         return tarname
 
-    # For debug
+    def _extract_helm_tars_to_temp_dir(self, chart_index):
+        """Auxiliary function to extract helm charts passed as tar packages"""
+
+        try:
+            chart = self._chart[chart_index]
+            tarball_dir = chart['path']
+            tmp_rel_path = self._temp_app_dir
+            extract_path = os.path.join(tmp_rel_path, self.APP_NAME)
+            if not os.path.exists(extract_path):
+                os.makedirs(extract_path)
+            extract(tarball_dir, extract_path)
+            self._chart[chart_index]['tarball_path'] = \
+                chart['path']
+            self._chart[chart_index]['path'] = os.path.join(extract_path,
+                                                            chart['name'])
+        except Exception as e:
+            print(f"ERROR: {e}")
+            sys.exit(1)
+
+    def _define_chart_pathtype(self, i: int):
+        """Gets pathtype for each chart"""
+        chart = self._chart[i]
+        path = chart['path']
+        path_type = ''
+        if path.endswith('.tar') or path.endswith('.tar.gz') \
+                or path.endswith('.tgz'):
+            path_type = 'tarball'
+        elif path.endswith('.git'):
+            path_type = 'git'
+        else:
+            path_type = 'dir'
+        return path_type
+
+    def _process_git_helm_charts(self, chart_index: int):
+        self._chart[chart_index]['_gitname'] = re.search(r'[^/]+(?=\.git$)',
+                                                         self._chart[
+                                                             chart_index][
+                                                             'path']).group()
+        chart = self._chart[chart_index]
+        if not os.path.exists(self._temp_app_dir):
+            os.makedirs(self._temp_app_dir)
+        # if the git folder exists, check git name and use that folder
+        # otherwise git clone from upstream
+        new_path = os.path.join(self._temp_app_dir,
+                                chart['_gitname'])
+
+        _, saved_pwd = get_chart_from_git(
+            new_path, self._temp_app_dir,
+            chart['path'],
+            chart['_gitname']
+        )
+        self._chart[chart_index]['_gitUrl'] = chart['path']
+        self._chart[chart_index]['path'] = os.path.join(saved_pwd, new_path)
+        os.chdir(saved_pwd)
+        return True
+
     def print_app_data(self):
         """Debug Print App Data."""
         print(self._app)

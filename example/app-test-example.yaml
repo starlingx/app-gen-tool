@@ -1,0 +1,40 @@
+---
+appManifestFile-config:
+  appName: app-test
+  appVersion: 1.0-1
+  namespace: default
+  chart:
+    - name: adminer
+      version: 0.2.1
+      path: https://github.com/cetic/helm-adminer.git # git example path
+      chartGroup: chartGroup-test
+    - name: tempo-vulture
+      version: 0.4.1
+      path: app-gen-tool/example/tempo-vulture/tempo-vulture-0.4.1.tgz # tar example path
+      chartGroup: chartGroup-test
+    - name: poc-starlingx
+      version: 1.5.2
+      path: app-gen-tool/example/poc-starlingx-messages # dir example path
+      chartGroup: chartGroup-test
+
+metadataFile-config:
+  upgrades:
+    auto_update: true
+
+  supported_k8s_version:
+    minimum: 1.21.8
+    maximum: 1.26.1
+
+  k8s_upgrades:
+    auto_update: true
+    timing: pre
+
+  maintain_user_overrides: true
+
+setupFile-config:
+  metadata:
+    author: StarlingX
+    author_email: starlingx-discuss@lists.starlingx.io
+    url: https://www.starlingx.io/
+    classifier:
+      - "Environment :: OpenStack"
