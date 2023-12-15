@@ -1,5 +1,5 @@
 """Generator Main Module."""
-import getopt
+import argparse
 import os
 import re
 import shutil
@@ -124,24 +124,6 @@ def check_manifest(manifest_data):  # pylint: disable=too-many-return-statements
     return True
 
 
-def print_help():
-    """Print CLI Helm Menu."""
-    print('StarlingX User Application Generator')
-    print('')
-    print('Usage:')
-    print('    stx-app-generator [Option]')
-    print('')
-    print('Options:')
-    print('    -i, --input yaml_file    generate app from yaml_file')
-    print('    -o, --output folder      generate app to output folder')
-    print('        --overwrite          overwrite the output dir')
-    print('        --no-package         does not create app tarball')
-    print('        --package-only       only creates tarball from dir')
-    print(
-        '    -h, --help               help for StarlingX User Application Generator'
-    )
-
-
 def check_input_file(app_data) -> bool:
     """Check if input file passed by user is valid."""
     if not app_data:
@@ -187,66 +169,98 @@ def generate_app(app_data, output_folder, package_only, no_package):
     app.generate(package_only, no_package)
 
 
-def main(argv):
-    """Main Method with argument parsing."""
-    input_file = ''
-    output_folder = '.'
-    overwrite = False
-    package_only = False
-    no_package = False
-    try:
-        options, _ = getopt.getopt(
-            argv,
-            'hi:o:t:',
-            [
-                'help',
-                'input=',
-                'output=',
-                'type=',
-                'overwrite',
-                'no-package',
-                'package-only',
-            ],
-        )
-    except getopt.GetoptError:
-        print('Error: Invalid argument')
-        sys.exit(1)
-    for option, value in options:
-        if option in ('-h', '--help'):
-            print_help()
-            sys.exit(0)
-        if option in ('--overwrite'):
-            overwrite = True
-        if option in ('-i', '--input', '--input='):
-            input_file = value
-        if option in ('-o', '--output', '--output='):
-            output_folder = value
-        if option in ('--no-package'):
-            no_package = True
-        if option in ('--package-only'):
-            package_only = True
+def handle_args():
+    """Handle arguments supplied via command line."""
 
-    if overwrite and package_only:
+    parser = argparse.ArgumentParser(
+        prog="stx-app-generator",
+        description="StarlingX User Application Generator"
+    )
+
+    parser.add_argument(
+        "-i", "--input", dest="input",
+        help="""
+        Path to the yaml file to be used as source of information for the application
+        """,
+        type=str,
+        metavar="YAML_FILE"
+    )
+
+    parser.add_argument(
+        "-o", "--output", dest="output",
+        help="""
+        Path to the output folder that all files created by the generator will be placed
+        """,
+        type=str,
+        metavar="PATH"
+    )
+
+    parser.add_argument(
+        "--overwrite",
+        help="""
+        Instructs the generator to overwrite the output folder in case already
+        exists
+        """,
+        action='store_true'
+    )
+
+    parser.add_argument(
+        "--no-package",
+        help="""
+        Instructs the generator to only create the application manifest and
+        plugins files, but not package them.
+        """,
+        action='store_true'
+    )
+
+    parser.add_argument(
+        "--package-only",
+        help="""
+        Instructs the generator to only execute packaging related actions with
+        the already existing files. Not to be used in conjuntion with
+        --overwrite
+        """,
+        action='store_true'
+    )
+
+    args = parser.parse_args()
+    return args
+
+
+def main():
+    """Main Method with argument parsing."""
+    ARGS = handle_args()
+
+    if ARGS.overwrite and ARGS.package_only:
         print(
             'Error: Selecting both overwrite and package-only is not allowed'
             '. Please consult our README if further clarification is needed'
         )
         sys.exit(1)
 
-    if not os.path.isfile(os.path.abspath(input_file)):
+    if not os.path.isfile(os.path.abspath(ARGS.input)):
         print('Error: input file not found')
         sys.exit(1)
-    if input_file:
-        app_data = parse_yaml(input_file)
+
+    if ARGS.input:
+        app_data = parse_yaml(ARGS.input)
         if not check_input_file(app_data):
             sys.exit(1)
 
-        output_folder = os.path.join(
-            os.path.abspath(output_folder), extract_app_name(app_data)
-        )
-        if not check_app_directory(output_folder, overwrite, package_only):
+        if ARGS.output:
+            output_folder = os.path.join(
+                os.path.abspath(ARGS.output), extract_app_name(app_data)
+            )
+        else:
+            output_folder = os.path.join(
+                ".", extract_app_name(app_data)
+            )
+
+        if not check_app_directory(
+                output_folder, ARGS.overwrite, ARGS.package_only):
             sys.exit(1)
 
-        create_app_directories(output_folder, overwrite)
+        create_app_directories(output_folder, ARGS.overwrite)
 
-        generate_app(app_data, output_folder, package_only, no_package)
+        generate_app(
+            app_data, output_folder, ARGS.package_only, ARGS.no_package)
