@@ -19,6 +19,12 @@ class Application(ABC):
     """Define Application Object."""
 
     def __init__(self, app_data: dict, output_folder: str):
+        """Initialize class variables.
+
+        Args:
+            app_data (dict): Data from the input file.
+            output_folder (str): Path to where the application will be generated.
+        """
         # Initialize application config
         self._app: dict = {}
         self._app = app_data["appManifestFile-config"]
@@ -108,11 +114,23 @@ class Application(ABC):
                         raise ValueError(err_str)
 
     def get_app_name(self):
-        """Return name of app."""
+        """Return name of app.
+
+        Returns:
+            str: Name of the application.
+        """
         return self._app["appName"]
 
     def _package_helm_chart(self, chart, chart_dir) -> bool:
-        """Sub-process of app generation. Generate application helm-charts tarball."""
+        """Sub-process of app generation. Generate application helm-charts tarball.
+
+        Args:
+            chart (dict): Data from the input file.
+            chart_dir (str): Path to directory where the package chart will be placed.
+
+        Returns:
+            bool: True if Chart is succesfully linted and packaged. False otherwise.
+        """
         # lint helm chart
         print(f"Linting Helm Chart: {chart['path']}")
         print(f"Chart Directory: {chart_dir}")
@@ -155,8 +173,14 @@ class Application(ABC):
         return True
 
     def _get_values_file(self, path):
-        '''Function that retrives the content of a values file and saves them in a variable'''
+        """Retrieve the content of a values file and saves them in a dictionary.
 
+        Args:
+            path (str): Path to the Helm chart informed in the input file.
+
+        Returns:
+            dict: Data from the values.yaml found in the Helm chart path.
+        """
         values_yaml_path = os.path.join(path, "values.yaml")
         try:
             with open(values_yaml_path, "r", encoding='utf-8') as f:
@@ -168,12 +192,21 @@ class Application(ABC):
             print(f'Error while trying to load {values_yaml_path}, '
                   'check if it is a valid YAML file.')
             sys.exit(1)
-
         return values_yaml_file
 
     # pyyaml does not support writing yaml block with initial indent
     # add initial indent for yaml block substitution
     def _write_yaml_to_manifest(self, key, src, init_indent):
+        """Return the values of a given key in a yaml file.
+
+        Args:
+            key (str): Key that the values will be returned.
+            src (list): List of values that corresponds to the given key.
+            init_indent (int): Indentation to be added to the return value.
+
+        Returns:
+            str: Values with indentation and break lines.
+        """
         target = {}
         # add heading key
         target[key] = src
@@ -188,6 +221,13 @@ class Application(ABC):
         return "\n".join(lines) + "\n"
 
     def _write_values_and_blocks(self, file, line: str, chart):
+        """Substitute values in a template file.
+
+        Args:
+            file (str): File that the new line will be added.
+            line (str): Line that will have values replaced.
+            chart (dict): Data from the input file.
+        """
         # substitute template values to chart values
         out_line, substituted = self._substitute_values(line, chart)
         if not substituted:
@@ -196,6 +236,15 @@ class Application(ABC):
         file.write(out_line)
 
     def _substitute_values(self, in_line, dicts):
+        """Substitute value in a string.
+
+        Args:
+            in_line (str): Line that will have values replaced.
+            dicts (dict): Data from the input file.
+
+        Returns:
+            tuple (str,bool): Line with/without value substituted and True if substitution ocurred.
+        """
         out_line = in_line
         pattern = re.compile(r'\$.+?\$')
         results = pattern.findall(out_line)
@@ -219,6 +268,15 @@ class Application(ABC):
             return out_line, True
 
     def _substitute_blocks(self, in_line, dicts):
+        """Substitute a value with a block of data in a string.
+
+        Args:
+            in_line (str): Line that will have values replaced.
+            dicts (dict): Data from the input file.
+
+        Returns:
+            str: Line with or without a value substituted.
+        """
         out_line = in_line
         result = re.search(r'@\S+\|\d+@', out_line)
         if result:
@@ -229,12 +287,19 @@ class Application(ABC):
                 out_line = self._write_yaml_to_manifest(key, dicts[key], indent)
             else:
                 out_line = ""
-
         return out_line
 
     # TODO: sub-chart dependency check
     def _gen_helm_chart_tarball(self, chart, chart_dir):
-        """Sub-process of app generation. lint and package helm chart"""
+        """Sub-process of app generation. Lint and package helm chart.
+
+        Args:
+            chart (dict): Data from the input file.
+            chart_dir (str): Path to where the packaged Helm chart will be placed.
+
+        Returns:
+            bool: True if the Helm chart was succesfully packaged. False otherwise.
+        """
         ret = False
         chart_path = ""
         print(f'Processing chart {chart["name"]}...')
@@ -345,6 +410,14 @@ class Application(ABC):
     # Sub-process of app generation
     # generate application metadata
     def _gen_metadata(self, output_dir):
+        """Sub-process of app generation. Generate application metadata.
+
+        Args:
+            output_dir (str): Path to where the metadata file will be placed.
+
+        Returns:
+            bool: True if the metadata was succesfully created. False otherwise.
+        """
         # gets the keys and values defined in the input yaml and writes the metadata.yaml app file.
 
         app_name, app_version = self._app["appName"], self._app["appVersion"]
@@ -361,6 +434,14 @@ class Application(ABC):
     # Sub-process of app generation
     # generate application sha256 file
     def _gen_sha256(self, in_file):
+        """Sub-process of app generation. Generate hash function of a file.
+
+        Args:
+            in_file (str): Path to the file that the hash function will be generated to.
+
+        Returns:
+            str: Hash function value.
+        """
         with open(in_file, "rb") as f:
             out_sha256 = hashlib.sha256(f.read()).hexdigest()
         return out_sha256
@@ -368,6 +449,14 @@ class Application(ABC):
     # Sub-process of app generation
     # generate application checksum file and tarball
     def _gen_checksum_and_app_tarball(self, output):
+        """Sub-process of app generation. Generate checksum file and application package.
+
+        Args:
+            output (str): Path to where that packaged application will be placed.
+
+        Returns:
+            str: Name of the generated tarball.
+        """
         store_cwd = os.getcwd()
         app_files = []
         os.chdir(output)

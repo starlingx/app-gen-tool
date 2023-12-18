@@ -1,4 +1,4 @@
-''' Module for generating FluxCD package'''
+"""Module for generating FluxCD package."""
 import os
 import shutil
 import subprocess
@@ -10,7 +10,7 @@ from app_gen_tool import constants
 
 
 class FluxCD(Application):
-    '''Class for generating FluxCD package based on Application class'''
+    """Class for generating FluxCD package based on Application class."""
 
     # Function to call all process fot the creation of the FluxCD app tarball
     # 1 - Validate input file and helm chart data
@@ -23,7 +23,15 @@ class FluxCD(Application):
     # 8 - Generate checksum
     # 9 - Package entire application
     def generate(self, package_only, no_package):
-        '''Function responsible for all the process for the creation of the FluxCD app tarball'''
+        """Responsible for all the process for the creation of the FluxCD app tarball.
+
+        Args:
+            package_only (bool): Instructs the generator to only execute packaging related code.
+            no_package (bool): Instrutcs the generator to only create the files without packaging.
+
+        Returns:
+            bool: False if a step in the generator fails
+        """
         app_name_fixed = self._app['appName'].replace(' ', '_').replace('-', '_')
         updated_app_name = f'k8sapp_{app_name_fixed}'
 
@@ -72,7 +80,7 @@ class FluxCD(Application):
                 print('FluxCD manifest generated!')
             else:
                 print('FluxCD manifest generation failed!')
-                return ret
+                return False
 
             # 4 - Generate application plugins
             ret = self._gen_plugins()
@@ -80,7 +88,7 @@ class FluxCD(Application):
                 print('FluxCD Plugins generated!')
             else:
                 print('FluxCD Plugins generation failed!')
-                return ret
+                return False
 
             # 5 - Generate application metadata
             ret = self._gen_metadata(self._app['outputFluxCDDir'])
@@ -88,7 +96,7 @@ class FluxCD(Application):
                 print('FluxCD Metadata generated!')
             else:
                 print('FluxCD Metadata generation failed!')
-                return ret
+                return False
 
         if not no_package:
             # 6 - Package helm-charts
@@ -101,7 +109,7 @@ class FluxCD(Application):
                     print('')
                 else:
                     print(f'Generating tarball for helm chart: {chart["name"]} error!')
-                    return ret
+                    return False
 
             # 7 - Package plugins in wheel format
             ret = self._gen_plugin_wheels()
@@ -109,7 +117,7 @@ class FluxCD(Application):
                 print('Plugin wheels generated!')
             else:
                 print('Plugin wheels generation failed!')
-                return ret
+                return False
 
             # 8 - Generate checksum &&
             # 9 - Package entire application
@@ -122,9 +130,10 @@ class FluxCD(Application):
                 print('')
             else:
                 print('Checksum and App tarball generation failed!')
-                return ret
+                return False
 
     def _create_flux_dir(self):
+        """Sub-process of app generation. Create the folders for the FluxCD Manifest and charts."""
         if not os.path.exists(self._app['outputFluxChartDir']):
             os.makedirs(self._app['outputFluxChartDir'])
         if not os.path.exists(self._app['outputManifestDir']):
@@ -137,6 +146,14 @@ class FluxCD(Application):
                 os.makedirs(self._app['outputFluxManifestDir'])
 
     def _gen_metadata(self, output_dir):
+        """Sub-process of app generation. Append data in the application metadata.
+
+        Args:
+            output_dir (str): Path to the folder where the metadata file is placed.
+
+        Returns:
+            bool: True if data was successfully appended to metadata file. False otherwise.
+        """
         # Gets the keys and values defined in the input yaml and writes the metadata.yaml app file.
         super()._gen_metadata(output_dir)
         metadata_file = os.path.join(output_dir, 'metadata.yaml')
@@ -151,6 +168,7 @@ class FluxCD(Application):
         return True
 
     def _create_plugins_dir(self):
+        """Sub-process of app generation. Create folders for the application plugins."""
         if not os.path.exists(self._app['outputPluginDir']):
             os.makedirs(self._app['outputPluginDir'])
         if not os.path.exists(self._app['outputHelmDir']):
@@ -165,6 +183,11 @@ class FluxCD(Application):
     # Sub-process of app generation
     # generate application plugin files
     def _gen_plugins(self):
+        """Sub-process of app generation. Generate application plugins files.
+
+        Returns:
+            bool: True if all files have been created with success. False otherwise.
+        """
         plugin_dir = self._app['outputPluginDir']
 
         common_template = os.path.join(
@@ -303,6 +326,11 @@ class FluxCD(Application):
     # generate plugin wheels
     #
     def _gen_plugin_wheels(self):
+        """Sub-process of app generation. Package the plugins files in a wheels format.
+
+        Returns:
+            bool: True if packaging command executed without error. False otherwise.
+        """
         dirplugins = self._app['outputPluginDir']
 
         store_cwd = os.getcwd()
@@ -341,7 +369,11 @@ class FluxCD(Application):
         return True
 
     def _gen_fluxcd_manifest(self):  # pylint: disable=too-many-return-statements
-        '''Sub-process of app generation. Generate application fluxcd manifest files.'''
+        """Sub-process of app generation. Generate application fluxcd manifest files.
+
+        Returns:
+            bool: True if all files have been created with success. False otherwise.
+        """
         # check manifest file existance
         fluxcd_dir = self._app['outputManifestDir']
 
@@ -502,11 +534,20 @@ class FluxCD(Application):
         return True
 
     def create_init_file(self, app_path: str):
-        '''Subprocess that creates __init__.py file.'''
+        """Sub-process of app generation. Create __init__.py file.
+
+        Args:
+            app_path (str): Path where the init file will be placed.
+        """
         init_file = os.path.join(app_path, '__init__.py')
         open(init_file, 'w', encoding='utf-8').close()
 
-    def _print_helm_version(self) -> None:
+    def _print_helm_version(self):
+        """Print the available Helm version.
+
+        Returns:
+            bool: False if the command return code is different from 0.
+        """
         print('Getting which version of helm is in use.')
 
         cmd_version = ['helm', 'version']
@@ -525,8 +566,7 @@ class FluxCD(Application):
             return False
 
     def write_app_setup(self):
-        '''Subprocess that writes the setup.cfg file.'''
-
+        """Sub-process of app generation. Write setup.cfg file."""
         def split_and_format_value(value) -> str:
             if isinstance(value, str):
                 return ''.join([f'\t{lin}\n' for lin in value.split('\n')])

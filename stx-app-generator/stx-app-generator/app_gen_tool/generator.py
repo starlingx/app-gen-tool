@@ -10,7 +10,14 @@ from app_gen_tool.fluxcd import FluxCD
 
 
 def parse_yaml(yaml_in):
-    """Parse generator input yaml file."""
+    """Parse generator input yaml file.
+
+    Args:
+        yaml_in (str): Path to the input file.
+
+    Returns:
+        dict: Contents from the input file.
+    """
     yaml_data = ''
     try:
         with open(yaml_in, 'r', encoding='utf-8') as f:
@@ -23,7 +30,14 @@ def parse_yaml(yaml_in):
 
 
 def check_manifest(manifest_data):  # pylint: disable=too-many-return-statements
-    """Check generator input yaml file for correct inputs."""
+    """Check generator input yaml file for correct inputs.
+
+    Args:
+        manifest_data (dict): contens from the input file.
+
+    Returns:
+        bool: False if any required field is missing from input file. True otherwise.
+    """
     # TODO: check more mandatory key/values in manifest yaml
 
     # check app values
@@ -125,7 +139,14 @@ def check_manifest(manifest_data):  # pylint: disable=too-many-return-statements
 
 
 def check_input_file(app_data) -> bool:
-    """Check if input file passed by user is valid."""
+    """Check if input file passed by user is valid.
+
+    Args:
+        app_data (dict): Contents from the input file.
+
+    Returns:
+        bool: True if input file is a valid YAML file. False otherwise.
+    """
     if not app_data:
         print('Parse yaml error')
         return False
@@ -136,8 +157,16 @@ def check_input_file(app_data) -> bool:
 
 
 def check_app_directory(app_out, overwrite, package_only) -> bool:
-    """Checks if the user gave enough information to modify or create app folder directory."""
+    """Check if the user gave enough information to modify or create app folder directory.
 
+    Args:
+        app_out (str): Path to where the application files will be placed.
+        overwrite (bool): Instructs the generator to delete, if already exists, the output dir.
+        package_only (bool): Instructs the generator to only execute packaging related code.
+
+    Returns:
+        bool: False if the arguments for creating or modifying where passed. True otherwise.
+    """
     if os.path.exists(app_out) and not overwrite and not package_only:
         print(
             f'Output folder {app_out} exists, please remove it, use '
@@ -151,12 +180,24 @@ def check_app_directory(app_out, overwrite, package_only) -> bool:
 
 
 def extract_app_name(app_data):
-    """Extracts the app name from the input yaml file"""
+    """Extract the app name from the input yaml file.
+
+    Args:
+        app_data (dict): Contens from the input file.
+
+    Returns:
+        str: Name of the application.
+    """
     return app_data['appManifestFile-config']['appName']
 
 
 def create_app_directories(app_out, overwrite):
-    """Creates or/and removes the app generated directories"""
+    """Create or/and remove the app generated directories.
+
+    Args:
+        app_out (str): Path to where the application files will be placed.
+        overwrite (bool): Instructs the generator to delete, if already exists, the output dir.
+    """
     if os.path.exists(app_out) and overwrite:
         shutil.rmtree(app_out)
     if not os.path.exists(app_out):
@@ -164,14 +205,20 @@ def create_app_directories(app_out, overwrite):
 
 
 def generate_app(app_data, output_folder, package_only, no_package):
-    """Generates the app."""
+    """Generate the application.
+
+    Args:
+        app_data (dict): Contents from the input file.
+        output_folder (str): Path to where the application files will be placed.
+        package_only (bool): Instructs the generator to only execute packaging related code.
+        no_package (bool): Instrutcs the generator to only create the files without packaging.
+    """
     app = FluxCD(app_data, output_folder)
     app.generate(package_only, no_package)
 
 
 def handle_args():
     """Handle arguments supplied via command line."""
-
     parser = argparse.ArgumentParser(
         prog="stx-app-generator",
         description="StarlingX User Application Generator"
