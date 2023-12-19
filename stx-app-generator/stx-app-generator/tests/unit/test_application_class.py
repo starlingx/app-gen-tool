@@ -69,7 +69,7 @@ class TestFluxCDAppGen:
         app.generate(package_only, no_package)
 
         output_file = \
-            os.path.join(self.OUTPUT_FOLDER, "FluxCD",
+            os.path.join(self.OUTPUT_FOLDER,
                          'app-adminer-1.0-1.tgz')
 
         file_exists = os.path.exists(output_file)

@@ -28,31 +28,30 @@ class FluxCD(Application):
         updated_app_name = f'k8sapp_{app_name_fixed}'
 
         self._app['outputDir'] = self.output_folder
-        self._app['outputFluxCDDir'] = os.path.join(self.output_folder, 'FluxCD')
         self._app['outputFluxChartDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'charts'
+            self.output_folder, 'charts'
         )
         self._app['outputManifestDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'fluxcd-manifests'
+            self.output_folder, 'fluxcd-manifests'
         )
         self._app['outputFluxBaseDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'fluxcd-manifests', 'base'
+            self.output_folder, 'fluxcd-manifests', 'base'
         )
 
         self._app['outputPluginDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'plugins'
+            self.output_folder, 'plugins'
         )
         self._app['outputHelmDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'plugins', updated_app_name, 'helm'
+            self.output_folder, 'plugins', updated_app_name, 'helm'
         )
         self._app['outputCommonDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'plugins', updated_app_name, 'common'
+            self.output_folder, 'plugins', updated_app_name, 'common'
         )
         self._app['outputKustomizeDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'plugins', updated_app_name, 'kustomize'
+            self.output_folder, 'plugins', updated_app_name, 'kustomize'
         )
         self._app['outputLifecycleDir'] = os.path.join(
-            self.output_folder, 'FluxCD', 'plugins', updated_app_name, 'lifecycle'
+            self.output_folder, 'plugins', updated_app_name, 'lifecycle'
         )
 
         # 0 - Print out helm version.
@@ -83,7 +82,7 @@ class FluxCD(Application):
                 return ret
 
             # 5 - Generate application metadata
-            ret = self._gen_metadata(self._app['outputFluxCDDir'])
+            ret = self._gen_metadata(self._app['outputDir'])
             if ret:
                 print('FluxCD Metadata generated!')
             else:
@@ -113,11 +112,11 @@ class FluxCD(Application):
 
             # 8 - Generate checksum &&
             # 9 - Package entire application
-            ret = self._gen_checksum_and_app_tarball(self._app['outputFluxCDDir'])
+            ret = self._gen_checksum_and_app_tarball(self._app['outputDir'])
             if ret:
                 print('Checksum generated!')
                 print(
-                    f'FluxCD App tarball generated at {self._app["outputFluxCDDir"]}/{ret}'
+                    f'FluxCD App tarball generated at {self._app["outputDir"]}/{ret}'
                 )
                 print('')
             else:
@@ -132,7 +131,7 @@ class FluxCD(Application):
             for idx in range(len(self._chart)):
                 chart = self._chart[idx]
                 self._app['outputFluxManifestDir'] = os.path.join(
-                    self.output_folder, 'FluxCD', 'fluxcd-manifests', chart['name']
+                    self.output_folder, 'fluxcd-manifests', chart['name']
                 )
                 os.makedirs(self._app['outputFluxManifestDir'])
 
@@ -281,8 +280,8 @@ class FluxCD(Application):
         setup_py_file = plugin_dir + '/setup.py'
         setup_py_file = os.path.join(plugin_dir, 'setup.py')
         file_content = (
-            '"""import setuptools\n\nsetuptools.setup(\n    '
-            'setup_requires=["pbr>=2.0.0"],\n    pbr=True)"""'
+            'import setuptools\n\nsetuptools.setup(\n    '
+            'setup_requires=["pbr>=2.0.0"],\n    pbr=True)'
         )
 
         with open(setup_py_file, 'w', encoding='utf-8') as f:
@@ -315,7 +314,7 @@ class FluxCD(Application):
             'bdist_wheel',
             '--universal',
             '-d',
-            dirplugins,
+            '.',
         ]
 
         try:
@@ -323,22 +322,26 @@ class FluxCD(Application):
         except Exception:
             return False
 
-        files = [f'{dirplugins}/ChangeLog', f'{dirplugins}/AUTHORS']
+        files = ['./ChangeLog', './AUTHORS']
         for file in files:
             if os.path.exists(file):
                 os.remove(file)
 
         dirs = [
-            f'{dirplugins}/build/',
-            f'{dirplugins}/k8sapp_{self.APP_NAME_WITH_UNDERSCORE}.egg-info/',
+            './build/',
+            f'./k8sapp_{self.APP_NAME_WITH_UNDERSCORE}.egg-info/',
         ]
         for dire in dirs:
             if os.path.exists(dire):
                 shutil.rmtree(dire)
 
-        os.chdir(store_cwd)
+        for _, _, filenames in os.walk('./'):
+            for filename in filenames:
+                if filename[-4:] == ".whl":
+                    os.chdir(store_cwd)
+                    return True
 
-        return True
+        return False
 
     def _gen_fluxcd_manifest(self):  # pylint: disable=too-many-return-statements
         '''Sub-process of app generation. Generate application fluxcd manifest files.'''
@@ -555,7 +558,7 @@ class FluxCD(Application):
             for key, val in yml_data[label].items():
                 if label == 'metadata' and val is None:
                     raise ValueError(f'You should\'ve written a value for: {key}')
-                elif isinstance(val, list):
+                elif not isinstance(val, list):
                     out += f'{key} = {val}\n'
                 else:
                     out += f'{key} =\n'
