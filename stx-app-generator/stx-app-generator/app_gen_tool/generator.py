@@ -154,17 +154,16 @@ def create_app_directories(app_out, overwrite):
         os.makedirs(app_out)
 
 
-def generate_app(app_data, output_folder, package_only, no_package):
+def generate_app(app_data, output_folder, package_only):
     """Generate the application.
 
     Args:
         app_data (dict): Contents from the input file.
         output_folder (str): Path to where the application files will be placed.
         package_only (bool): Instructs the generator to only execute packaging related code.
-        no_package (bool): Instrutcs the generator to only create the files without packaging.
     """
     app = FluxCD(app_data, output_folder)
-    app.generate(package_only, no_package)
+    app.generate(package_only)
 
 
 def handle_args():
@@ -197,15 +196,6 @@ def handle_args():
         help="""
         Instructs the generator to overwrite the output folder in case already
         exists
-        """,
-        action='store_true'
-    )
-
-    parser.add_argument(
-        "--no-package",
-        help="""
-        Instructs the generator to only create the application manifest and
-        plugins files, but not package them.
         """,
         action='store_true'
     )
@@ -260,4 +250,4 @@ def main():
         create_app_directories(output_folder, ARGS.overwrite)
 
         generate_app(
-            app_data, output_folder, ARGS.package_only, ARGS.no_package)
+            app_data, output_folder, ARGS.package_only)

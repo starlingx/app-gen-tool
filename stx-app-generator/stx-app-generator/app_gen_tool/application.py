@@ -73,7 +73,7 @@ class Application(ABC):
         self.metadata = app_data["metadataFile-config"]
 
     @abstractmethod
-    def generate(self, package_only, no_package):
+    def generate(self, package_only):
         """Abstract method for generating application."""
 
     def check_charts(self):

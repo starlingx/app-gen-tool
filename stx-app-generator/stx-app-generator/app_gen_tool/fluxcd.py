@@ -22,15 +22,14 @@ class FluxCD(Application):
     # 7 - Package plugins in wheel format
     # 8 - Generate checksum
     # 9 - Package entire application
-    def generate(self, package_only, no_package):
+    def generate(self, package_only):
         """Responsible for all the process for the creation of the FluxCD app tarball.
 
         Args:
             package_only (bool): Instructs the generator to only execute packaging related code.
-            no_package (bool): Instrutcs the generator to only create the files without packaging.
 
         Returns:
-            bool: False if a step in the generator fails
+            bool: False if a step in the generator fails.
         """
         app_name_fixed = self._app['appName'].replace(' ', '_').replace('-', '_')
         updated_app_name = f'k8sapp_{app_name_fixed}'
@@ -97,7 +96,7 @@ class FluxCD(Application):
                 print('FluxCD Metadata generation failed!')
                 return False
 
-        if not no_package:
+        else:
             # 6 - Package helm-charts
             for chart in self._chart:
                 ret = self._gen_helm_chart_tarball(
@@ -267,7 +266,7 @@ class FluxCD(Application):
             print(f'File {kustomize_template} not found')
             return False
 
-        kustomize_file_name = f'kustomie_{self.APP_NAME_WITH_UNDERSCORE}.py'
+        kustomize_file_name = f'kustomize_{self.APP_NAME_WITH_UNDERSCORE}.py'
         kustomize_file = os.path.join(
             plugin_dir, appname, 'kustomize', kustomize_file_name
         )
