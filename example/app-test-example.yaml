@@ -4,18 +4,18 @@ appManifestFile-config:
   appVersion: 1.0-1
   namespace: default
   chart:
+    # - name: adminer
+    #   version: 0.2.1
+    #   path: https://github.com/cetic/helm-adminer.git # git example path
+    #   chartGroup: chartGroup-test
     - name: adminer
       version: 0.2.1
-      path: https://github.com/cetic/helm-adminer.git # git example path
+      path: app-gen-tool/example/helm-adminer/adminer-0.2.1.tgz # tar example path
       chartGroup: chartGroup-test
-    - name: tempo-vulture
-      version: 0.4.1
-      path: app-gen-tool/example/tempo-vulture/tempo-vulture-0.4.1.tgz # tar example path
-      chartGroup: chartGroup-test
-    - name: poc-starlingx
-      version: 1.5.2
-      path: app-gen-tool/example/poc-starlingx-messages # dir example path
-      chartGroup: chartGroup-test
+    # - name: poc-starlingx
+    #   version: 1.5.2
+    #   path: app-gen-tool/example/poc-starlingx-messages # dir example path
+    #   chartGroup: chartGroup-test
 
 metadataFile-config:
   upgrades:

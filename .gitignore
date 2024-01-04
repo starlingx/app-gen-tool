@@ -3,6 +3,7 @@ venv/
 env/
 example/output
 example/adminer
+output/
 
 # Package / cache items
 .eggs

@@ -89,7 +89,7 @@ pip install git+https://opendev.org/starlingx/app-gen-tool.git#subdirectory=./st
 
 This is what you'll find in the `app-gen-tool` repository:
 
-```shell
+```shell.
 .
 ├── LICENSE
 ├── README.md
@@ -100,13 +100,51 @@ This is what you'll find in the `app-gen-tool` repository:
 ├── debian_pkg_dirs
 ├── debian_stable_wheels.inc
 ├── example
-│   ├── adminer-0.2.1.tgz
-│   └── app-test-adminer-1.yaml
+│   ├── app-test-example.yaml
+│   ├── helm-adminer
+│   │   └── adminer-0.2.1.tgz
+│   └── poc-starlingx-messages
+│       ├── Chart.yaml
+│       ├── templates
+│       │   ├── deployment.yaml
+│       │   └── service.yaml
+│       └── values.yaml
+├── output
+│   └── app-test
+│       ├── charts
+│       ├── fluxcd-manifests
+│       │   ├── adminer
+│       │   │   ├── adminer-static-overrides.yaml
+│       │   │   ├── adminer-system-overrides.yaml
+│       │   │   ├── helmrelease.yaml
+│       │   │   └── kustomization.yaml
+│       │   ├── base
+│       │   │   ├── helmrepository.yaml
+│       │   │   ├── kustomization.yaml
+│       │   │   └── namespace.yaml
+│       │   └── kustomization.yaml
+│       ├── metadata.yaml
+│       └── plugins
+│           ├── __init__.py
+│           ├── k8sapp_app_test
+│           │   ├── __init__.py
+│           │   ├── common
+│           │   │   ├── __init__.py
+│           │   │   └── constants.py
+│           │   ├── helm
+│           │   │   ├── __init__.py
+│           │   │   └── adminer.py
+│           │   ├── kustomize
+│           │   │   ├── __init__.py
+│           │   │   └── kustomize_app_test.py
+│           │   └── lifecycle
+│           │       ├── __init__.py
+│           │       └── lifecycle_app_test.py
+│           ├── setup.cfg
+│           └── setup.py
 ├── playbooks
 │   └── app-gen-tool-tox-coverage
 │       └── pre.yaml
-├── scripts
-│   └── fetch_chart_info.sh
 ├── stx-app-generator
 │   ├── debian
 │   │   ├── deb_folder
@@ -132,7 +170,7 @@ This is what you'll find in the `app-gen-tool` repository:
 │       │   ├── constants.py
 │       │   ├── fluxcd.py
 │       │   ├── generator.py
-│       │   ├── templates_flux
+│       │   ├── templates_fluxcd
 │       │   │   ├── base
 │       │   │   │   ├── helmrepository.template
 │       │   │   │   ├── kustomization.template
@@ -149,15 +187,6 @@ This is what you'll find in the `app-gen-tool` repository:
 │       ├── requirements.txt
 │       ├── setup.cfg
 │       ├── setup.py
-│       ├── stx_app_generator.egg-info
-│       │   ├── PKG-INFO
-│       │   ├── SOURCES.txt
-│       │   ├── dependency_links.txt
-│       │   ├── entry_points.txt
-│       │   ├── not-zip-safe
-│       │   ├── pbr.json
-│       │   ├── requires.txt
-│       │   └── top_level.txt
 │       └── tests
 │           ├── __init__.py
 │           ├── conftest.py
@@ -167,7 +196,7 @@ This is what you'll find in the `app-gen-tool` repository:
 │               │   ├── adminer-0.2.1.tgz
 │               │   └── app-test.yaml
 │               ├── test_application_class.py
-│               └── test_camel_case.py
+│               └── test_common_functions.py
 ├── test-requirements.txt
 └── tox.ini
 ```

@@ -30,8 +30,8 @@ class CommonFunctions:
         try:
             if not os.path.exists(tmp_folder):
                 os.makedirs(tmp_folder, exist_ok=False)
-            app_name = 'tempo-vulture'
-            tarfile = 'tempo-vulture-0.4.1.tgz'
+            app_name = 'adminer'
+            tarfile = 'adminer-0.2.1.tgz'
             tarfile_path = os.path.join(self.resource_folder, tarfile)
             extract(tarfile_path, tmp_folder)
             assert os.path.exists(os.path.join(tmp_folder, app_name))
@@ -45,15 +45,13 @@ class CommonFunctions:
 
     def test_transform_path_function(self):
         rel_path_1 = '../../../../example/poc-starlingx-messages'
-        rel_path_2 = '../../../../example/tempo-vulture/tempo-vulture-0.4.1.tgz'
+        rel_path_2 = '../../../../example/adminer/adminer-0.2.1.tgz'
         rel_path_3 = './resources/adminer-0.2.1.tgz'
-        tar_name_1 = '/tempo-vulture-0.4.1.tgz'
-        tar_name_2 = '/adminer-0.2.1.tgz'
+        tar_name_1 = '/adminer-0.2.1.tgz'
         abs_path_1 = transform_rel_path_into_abs_path(rel_path_1)
         abs_path_2 = transform_rel_path_into_abs_path(rel_path_2)
         abs_path_3 = transform_rel_path_into_abs_path(rel_path_3)
         abs_path_2 = abs_path_2.replace(tar_name_1, '', 1)
-        abs_path_3 = abs_path_3.replace(tar_name_2, '', 1)
         if os.path.exists(abs_path_1) and os.path.exists(abs_path_2) and os.path.exists(abs_path_3):
             assert True
         assert False
