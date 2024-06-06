@@ -2,7 +2,7 @@
 import git
 import os
 import shutil
-import glob
+import fnmatch
 
 
 from app_gen_tool.common import get_chart_from_git
@@ -178,7 +178,11 @@ class TestFluxCDAppGen:
 
         FluxCD._gen_plugin_wheels(app)
 
-        output_file = os.path.join(self.OUTPUT_FOLDER, "plugins", "*.whl")
-        file_exists = glob.glob(output_file, recursive = True)
+        output_dir = os.path.join(self.OUTPUT_FOLDER, "plugins")
+        file_exists = False
+        for root, dirs, files in os.walk(output_dir):
+            for file in files:
+                if fnmatch.fnmatch(file, '*.whl'):
+                    return True
 
         assert file_exists

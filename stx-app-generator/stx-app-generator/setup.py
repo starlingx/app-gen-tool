@@ -36,7 +36,7 @@ setup(
             f'{PACKAGE_NAME} = {PACKAGE_DIRECTORY}.cmd.generator:main',
         ],
     },
-    setup_requires=['pbr>=0.5'],
+    setup_requires=['pbr>=5.0.0'],
     pbr=True,
     packages=find_packages(),
     include_package_data=True,

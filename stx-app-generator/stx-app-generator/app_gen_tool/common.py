@@ -96,6 +96,8 @@ def get_chart_from_git(new_path: str, temp_dir: str, git_url: str, git_name: str
 
 def transform_rel_path_into_abs_path(abs_path: str, rel_path: str) -> str:
     """It transforms the rel_path into an absolute path"""
+    if rel_path[0] == '/':
+        return rel_path
     if rel_path[:2] == './':
         rel_path = rel_path.replace('./', 'app-gen-tool/')
     longest_common_path = ""

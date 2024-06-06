@@ -7,6 +7,7 @@ import yaml
 from app_gen_tool.application import Application
 from app_gen_tool.common import uppercase_name
 from app_gen_tool import constants
+from pbr.version import VersionInfo
 
 
 class FluxCD(Application):
@@ -178,6 +179,54 @@ class FluxCD(Application):
         if not os.path.exists(self._app['outputLifecycleDir']):
             os.makedirs(self._app['outputLifecycleDir'])
 
+    def _write_metadata_file(self):
+        """writes the METADATA file for the package"""
+        def split_and_format_value(value) -> str:
+            if isinstance(value, str):
+                return ''.join([f'\t{lin}\n' for lin in value.split('\n')])
+            else:
+                return ''.join([f'\t{lin}\n' for lin in value])
+
+        def expected_order(tup: tuple) -> int:
+            if tup[0] == 'name':
+                return 0
+            elif tup[0] == 'version':
+                return 1
+            elif tup[0] == 'summary':
+                return 2
+            else:
+                return 3
+
+        yml_data = self.plugin_setup
+        yml_data['metadata']['name'] = f'{self.APP_NAME}'
+        yml_data['metadata']['version'] = f'{VersionInfo(self.APP_NAME)}'
+        yml_data['metadata'][
+            'summary'
+        ] = f'StarlingX sysinv extensions for {self.APP_NAME}'
+        yml_data['metadata'] = dict(
+            sorted(yml_data['metadata'].items(), key=expected_order)
+        )
+
+        out = ''
+        for label in yml_data:
+            out += f'[{label}]\n'
+            for key, val in yml_data[label].items():
+                if label == 'metadata' and val is None:
+                    raise ValueError(f'You should\'ve written a value for: {key}')
+                elif not isinstance(val, list):
+                    out += f'{str(key).title()}: {val}\n'
+                else:
+                    out += f'{str(key).title()}:\n'
+                    out += split_and_format_value(val)
+            out += '\n'
+
+        out = out.replace('[metadata]\n', '')
+
+        with open(
+            f'{self._app["outputPluginDir"]}/METADATA', 'w', encoding='utf-8'
+        ) as f:
+            f.write(out)
+
     # Sub-process of app generation
     # generate application plugin files
     def _gen_plugins(self):
@@ -303,7 +352,7 @@ class FluxCD(Application):
         setup_py_file = os.path.join(plugin_dir, 'setup.py')
         file_content = (
             'import setuptools\n\nsetuptools.setup(\n    '
-            'setup_requires=["pbr>=2.0.0"],\n    pbr=True)'
+            'setup_requires=["pbr>=5.0.0"],\n    pbr=True)'
         )
 
         with open(setup_py_file, 'w', encoding='utf-8') as f:
@@ -317,6 +366,9 @@ class FluxCD(Application):
 
         directory = os.path.join(plugin_dir, appname)
         self.create_init_file(directory)
+
+        # Generate METADATA file
+        self._write_metadata_file()
 
         return True
 
@@ -335,17 +387,8 @@ class FluxCD(Application):
         os.makedirs(dirplugins, exist_ok=True)
         os.chdir(dirplugins)
 
-        command = [
-            'python3',
-            'setup.py',
-            'bdist_wheel',
-            '--universal',
-            '-d',
-            '.',
-        ]
-
         try:
-            subprocess.call(command, stderr=subprocess.STDOUT)
+            subprocess.run(["python3 -m build"], shell=True)
         except Exception:
             return False
 
