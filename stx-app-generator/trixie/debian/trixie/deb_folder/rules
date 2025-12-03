@@ -8,12 +8,7 @@ ROOT := $(CURDIR)/debian/tmp
 	dh $@ --with python3 --buildsystem=pybuild
 
 override_dh_install:
-
-	python3 setup.py install -f --install-layout=deb \
-		--root=$(CURDIR)/debian/tmp
-
-	python3 setup.py bdist_wheel \
-		--universal\
-		-d $(CURDIR)/debian/stx-app-generator-wheel/usr/share/python-wheels
+	python3 setup.py install --prefix=/usr --root=$(CURDIR)/debian/tmp --install-layout=deb
+	python3 setup.py bdist_wheel --universal -d $(CURDIR)/debian/stx-app-generator-wheel/usr/share/python-wheels
 
 	dh_install
